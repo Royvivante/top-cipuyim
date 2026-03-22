@@ -1,0 +1,37 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(wc:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npm install:*)",
+      "Bash(npx next build:*)",
+      "Bash(npx next dev --turbopack -p 3000)",
+      "Bash(npx next dev:*)",
+      "Bash(npx supabase:*)",
+      "Bash(npx tsx:*)",
+      "Bash(ls:*)",
+      "Bash(find:*)",
+      "Bash(curl:*)",
+      "Bash(test:*)",
+      "Bash(echo:*)",
+      "Bash(npm run dev:*)",
+      "Bash(taskkill:*)",
+      "Bash(node -e \"\nconst { createClient } = require\\(''@supabase/supabase-js''\\);\nconst supabase = createClient\\(\n  ''https://dyzaozesqdcrjzxrpxhn.supabase.co'',\n  ''eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR5emFvemVzcWRjcmp6eHJweGhuIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3NDE2NzMwMywiZXhwIjoyMDg5NzQzMzAzfQ.DSR49AEO5ltkjEOek2IaTFvXQYeBmsqY-JgBHkuZ35Q''\n\\);\n\nasync function main\\(\\) {\n  const { data: { users }, error: listErr } = await supabase.auth.admin.listUsers\\(\\);\n  if \\(listErr\\) { console.error\\(''List error:'', listErr\\); return; }\n  \n  console.log\\(''Total users:'', users.length\\);\n  for \\(const u of users\\) {\n    console.log\\(''User:'', u.email, ''| id:'', u.id, ''| role:'', u.app_metadata?.role || ''NONE''\\);\n  }\n}\nmain\\(\\);\n\")",
+      "Bash(node:*)",
+      "Bash(SUPABASE_ACCESS_TOKEN=sbp_52d5102b8cd239353b8ad773502f11d7cf9233f3 npx supabase:*)",
+      "Bash(PGPASSWORD=\"TempFix2026TopCip\" psql -h db.dyzaozesqdcrjzxrpxhn.supabase.co -p 5432 -U postgres -d postgres -c \"SET ROLE supabase_admin; ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS display_name text;\")",
+      "WebSearch",
+      "WebFetch(domain:supabase.com)",
+      "WebFetch(domain:github.com)",
+      "Bash(tasklist:*)",
+      "Bash(netstat:*)",
+      "Bash(findstr:*)",
+      "mcp__claude_ai_Supabase__execute_sql",
+      "mcp__claude_ai_Supabase__list_projects",
+      "mcp__claude_ai_Supabase__apply_migration",
+      "Bash(gh auth status:*)",
+      "Bash(git init:*)",
+      "Bash(git add:*)"
+    ]
+  }
+}
