@@ -4,770 +4,1078 @@ export type Json =
   | boolean
   | null
   | { [key: string]: Json | undefined }
-  | Json[];
+  | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.4"
+  }
   public: {
     Tables: {
-      orders: {
-        Row: {
-          id: string;
-          order_number: string;
-          customer_name: string;
-          customer_phone: string;
-          customer_notes: string;
-          status: string;
-          total: number;
-          item_count: number;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          order_number: string;
-          customer_name: string;
-          customer_phone: string;
-          customer_notes?: string;
-          status?: string;
-          total: number;
-          item_count: number;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          order_number?: string;
-          customer_name?: string;
-          customer_phone?: string;
-          customer_notes?: string;
-          status?: string;
-          total?: number;
-          item_count?: number;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      order_items: {
-        Row: {
-          id: string;
-          order_id: string;
-          product_id: string;
-          product_name: string;
-          product_sku: string;
-          price: number;
-          quantity: number;
-          line_total: number;
-        };
-        Insert: {
-          id?: string;
-          order_id: string;
-          product_id: string;
-          product_name: string;
-          product_sku?: string;
-          price: number;
-          quantity: number;
-          line_total: number;
-        };
-        Update: {
-          id?: string;
-          order_id?: string;
-          product_id?: string;
-          product_name?: string;
-          product_sku?: string;
-          price?: number;
-          quantity?: number;
-          line_total?: number;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "order_items_order_id_fkey";
-            columns: ["order_id"];
-            isOneToOne: false;
-            referencedRelation: "orders";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "order_items_product_id_fkey";
-            columns: ["product_id"];
-            isOneToOne: false;
-            referencedRelation: "products";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      inventory_logs: {
-        Row: {
-          id: string;
-          product_id: string;
-          change: number;
-          reason: string;
-          reference_id: string | null;
-          created_at: string;
-        };
-        Insert: {
-          id?: string;
-          product_id: string;
-          change: number;
-          reason: string;
-          reference_id?: string | null;
-          created_at?: string;
-        };
-        Update: {
-          id?: string;
-          product_id?: string;
-          change?: number;
-          reason?: string;
-          reference_id?: string | null;
-          created_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "inventory_logs_product_id_fkey";
-            columns: ["product_id"];
-            isOneToOne: false;
-            referencedRelation: "products";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       admin_logs: {
         Row: {
-          id: string;
-          user_id: string;
-          action: string;
-          entity: string;
-          entity_id: string | null;
-          metadata: Json;
-          created_at: string;
-        };
+          action: string
+          created_at: string
+          entity: string
+          entity_id: string | null
+          id: string
+          metadata: Json
+          user_id: string
+        }
         Insert: {
-          id?: string;
-          user_id: string;
-          action: string;
-          entity: string;
-          entity_id?: string | null;
-          metadata?: Json;
-          created_at?: string;
-        };
+          action: string
+          created_at?: string
+          entity: string
+          entity_id?: string | null
+          id?: string
+          metadata?: Json
+          user_id: string
+        }
         Update: {
-          id?: string;
-          user_id?: string;
-          action?: string;
-          entity?: string;
-          entity_id?: string | null;
-          metadata?: Json;
-          created_at?: string;
-        };
-        Relationships: [];
-      };
+          action?: string
+          created_at?: string
+          entity?: string
+          entity_id?: string | null
+          id?: string
+          metadata?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
-          id: string;
-          name: string;
-          slug: string;
-          description: string;
-          image_path: string;
-          sort_order: number;
-          is_visible: boolean;
-          seo_title: string | null;
-          seo_description: string | null;
-          created_at: string;
-          updated_at: string;
-        };
+          created_at: string
+          description: string
+          id: string
+          image_path: string
+          is_deleted: boolean
+          is_visible: boolean
+          name: string
+          seo_description: string | null
+          seo_title: string | null
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
         Insert: {
-          id?: string;
-          name: string;
-          slug: string;
-          description?: string;
-          image_path?: string;
-          sort_order?: number;
-          is_visible?: boolean;
-          seo_title?: string | null;
-          seo_description?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
+          created_at?: string
+          description?: string
+          id?: string
+          image_path?: string
+          is_deleted?: boolean
+          is_visible?: boolean
+          name: string
+          seo_description?: string | null
+          seo_title?: string | null
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
         Update: {
-          id?: string;
-          name?: string;
-          slug?: string;
-          description?: string;
-          image_path?: string;
-          sort_order?: number;
-          is_visible?: boolean;
-          seo_title?: string | null;
-          seo_description?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
+          created_at?: string
+          description?: string
+          id?: string
+          image_path?: string
+          is_deleted?: boolean
+          is_visible?: boolean
+          name?: string
+          seo_description?: string | null
+          seo_title?: string | null
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       faqs: {
         Row: {
-          id: string;
-          question: string;
-          answer: string;
-          sort_order: number;
-          is_visible: boolean;
-          created_at: string;
-          updated_at: string;
-        };
+          answer: string
+          created_at: string
+          id: string
+          is_deleted: boolean
+          is_visible: boolean
+          question: string
+          sort_order: number
+          updated_at: string
+        }
         Insert: {
-          id?: string;
-          question: string;
-          answer: string;
-          sort_order?: number;
-          is_visible?: boolean;
-          created_at?: string;
-          updated_at?: string;
-        };
+          answer: string
+          created_at?: string
+          id?: string
+          is_deleted?: boolean
+          is_visible?: boolean
+          question: string
+          sort_order?: number
+          updated_at?: string
+        }
         Update: {
-          id?: string;
-          question?: string;
-          answer?: string;
-          sort_order?: number;
-          is_visible?: boolean;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
+          answer?: string
+          created_at?: string
+          id?: string
+          is_deleted?: boolean
+          is_visible?: boolean
+          question?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       gallery_items: {
         Row: {
-          id: string;
-          type: string;
-          title: string;
-          description: string;
-          image_path: string;
-          before_image_path: string | null;
-          after_image_path: string | null;
-          before_label: string;
-          after_label: string;
-          sort_order: number;
-          is_visible: boolean;
-          created_at: string;
-          updated_at: string;
-        };
+          after_image_path: string | null
+          after_label: string
+          before_image_path: string | null
+          before_label: string
+          created_at: string
+          description: string
+          id: string
+          image_path: string
+          is_deleted: boolean
+          is_visible: boolean
+          sort_order: number
+          title: string
+          type: string
+          updated_at: string
+        }
         Insert: {
-          id?: string;
-          type: string;
-          title?: string;
-          description?: string;
-          image_path?: string;
-          before_image_path?: string | null;
-          after_image_path?: string | null;
-          before_label?: string;
-          after_label?: string;
-          sort_order?: number;
-          is_visible?: boolean;
-          created_at?: string;
-          updated_at?: string;
-        };
+          after_image_path?: string | null
+          after_label?: string
+          before_image_path?: string | null
+          before_label?: string
+          created_at?: string
+          description?: string
+          id?: string
+          image_path?: string
+          is_deleted?: boolean
+          is_visible?: boolean
+          sort_order?: number
+          title?: string
+          type: string
+          updated_at?: string
+        }
         Update: {
-          id?: string;
-          type?: string;
-          title?: string;
-          description?: string;
-          image_path?: string;
-          before_image_path?: string | null;
-          after_image_path?: string | null;
-          before_label?: string;
-          after_label?: string;
-          sort_order?: number;
-          is_visible?: boolean;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
+          after_image_path?: string | null
+          after_label?: string
+          before_image_path?: string | null
+          before_label?: string
+          created_at?: string
+          description?: string
+          id?: string
+          image_path?: string
+          is_deleted?: boolean
+          is_visible?: boolean
+          sort_order?: number
+          title?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       homepage_sections: {
         Row: {
-          id: string;
-          key: string;
-          title: string;
-          content: Json;
-          draft_content: Json | null;
-          is_published: boolean;
-          is_visible: boolean;
-          sort_order: number;
-          updated_at: string;
-        };
+          content: Json
+          draft_content: Json | null
+          id: string
+          is_published: boolean
+          is_visible: boolean
+          key: string
+          sort_order: number
+          title: string
+          updated_at: string
+        }
         Insert: {
-          id?: string;
-          key: string;
-          title?: string;
-          content?: Json;
-          draft_content?: Json | null;
-          is_published?: boolean;
-          is_visible?: boolean;
-          sort_order?: number;
-          updated_at?: string;
-        };
+          content?: Json
+          draft_content?: Json | null
+          id?: string
+          is_published?: boolean
+          is_visible?: boolean
+          key: string
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
         Update: {
-          id?: string;
-          key?: string;
-          title?: string;
-          content?: Json;
-          draft_content?: Json | null;
-          is_published?: boolean;
-          is_visible?: boolean;
-          sort_order?: number;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
+          content?: Json
+          draft_content?: Json | null
+          id?: string
+          is_published?: boolean
+          is_visible?: boolean
+          key?: string
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      inventory_logs: {
+        Row: {
+          change: number
+          created_at: string | null
+          id: string
+          product_id: string
+          reason: string
+          reference_id: string | null
+        }
+        Insert: {
+          change: number
+          created_at?: string | null
+          id?: string
+          product_id: string
+          reason: string
+          reference_id?: string | null
+        }
+        Update: {
+          change?: number
+          created_at?: string | null
+          id?: string
+          product_id?: string
+          reason?: string
+          reference_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_logs_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nav_links: {
         Row: {
-          id: string;
-          group_key: string;
-          label: string;
-          href: string;
-          is_external: boolean;
-          target: string;
-          sort_order: number;
-          is_visible: boolean;
-          created_at: string;
-          updated_at: string;
-        };
+          created_at: string
+          group_key: string
+          href: string
+          id: string
+          is_external: boolean
+          is_visible: boolean
+          label: string
+          sort_order: number
+          target: string
+          updated_at: string
+        }
         Insert: {
-          id?: string;
-          group_key: string;
-          label: string;
-          href: string;
-          is_external?: boolean;
-          target?: string;
-          sort_order?: number;
-          is_visible?: boolean;
-          created_at?: string;
-          updated_at?: string;
-        };
+          created_at?: string
+          group_key: string
+          href: string
+          id?: string
+          is_external?: boolean
+          is_visible?: boolean
+          label: string
+          sort_order?: number
+          target?: string
+          updated_at?: string
+        }
         Update: {
-          id?: string;
-          group_key?: string;
-          label?: string;
-          href?: string;
-          is_external?: boolean;
-          target?: string;
-          sort_order?: number;
-          is_visible?: boolean;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
+          created_at?: string
+          group_key?: string
+          href?: string
+          id?: string
+          is_external?: boolean
+          is_visible?: boolean
+          label?: string
+          sort_order?: number
+          target?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      order_items: {
+        Row: {
+          id: string
+          line_total: number
+          order_id: string
+          price: number
+          product_id: string
+          product_name: string
+          product_sku: string
+          quantity: number
+        }
+        Insert: {
+          id?: string
+          line_total: number
+          order_id: string
+          price: number
+          product_id: string
+          product_name: string
+          product_sku?: string
+          quantity: number
+        }
+        Update: {
+          id?: string
+          line_total?: number
+          order_id?: string
+          price?: number
+          product_id?: string
+          product_name?: string
+          product_sku?: string
+          quantity?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_status_logs: {
+        Row: {
+          created_at: string | null
+          id: string
+          note: string | null
+          order_id: string
+          status: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          note?: string | null
+          order_id: string
+          status: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          note?: string | null
+          order_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_status_logs_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          abandoned_at: string | null
+          created_at: string | null
+          customer_email: string | null
+          customer_name: string
+          customer_notes: string | null
+          customer_phone: string
+          id: string
+          item_count: number
+          order_number: string
+          paid_at: string | null
+          payment_amount: number | null
+          payment_provider: string | null
+          payment_session_id: string | null
+          payment_status: string
+          reminder_sent_at: string | null
+          server_total: number | null
+          status: string
+          total: number
+          updated_at: string | null
+        }
+        Insert: {
+          abandoned_at?: string | null
+          created_at?: string | null
+          customer_email?: string | null
+          customer_name: string
+          customer_notes?: string | null
+          customer_phone: string
+          id?: string
+          item_count: number
+          order_number: string
+          paid_at?: string | null
+          payment_amount?: number | null
+          payment_provider?: string | null
+          payment_session_id?: string | null
+          payment_status?: string
+          reminder_sent_at?: string | null
+          server_total?: number | null
+          status?: string
+          total: number
+          updated_at?: string | null
+        }
+        Update: {
+          abandoned_at?: string | null
+          created_at?: string | null
+          customer_email?: string | null
+          customer_name?: string
+          customer_notes?: string | null
+          customer_phone?: string
+          id?: string
+          item_count?: number
+          order_number?: string
+          paid_at?: string | null
+          payment_amount?: number | null
+          payment_provider?: string | null
+          payment_session_id?: string | null
+          payment_status?: string
+          reminder_sent_at?: string | null
+          server_total?: number | null
+          status?: string
+          total?: number
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      payments: {
+        Row: {
+          amount: number | null
+          created_at: string | null
+          currency: string | null
+          event_type: string
+          id: string
+          idempotency_key: string
+          order_id: string
+          payment_session_id: string
+          provider: string
+          provider_tx_id: string | null
+          raw_payload: Json | null
+          status: string | null
+        }
+        Insert: {
+          amount?: number | null
+          created_at?: string | null
+          currency?: string | null
+          event_type: string
+          id?: string
+          idempotency_key: string
+          order_id: string
+          payment_session_id: string
+          provider: string
+          provider_tx_id?: string | null
+          raw_payload?: Json | null
+          status?: string | null
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string | null
+          currency?: string | null
+          event_type?: string
+          id?: string
+          idempotency_key?: string
+          order_id?: string
+          payment_session_id?: string
+          provider?: string
+          provider_tx_id?: string | null
+          raw_payload?: Json | null
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_images: {
         Row: {
-          id: string;
-          product_id: string;
-          src: string;
-          alt: string;
-          sort_order: number;
-          created_at: string;
-        };
+          alt: string
+          created_at: string
+          id: string
+          product_id: string
+          sort_order: number
+          src: string
+        }
         Insert: {
-          id?: string;
-          product_id: string;
-          src: string;
-          alt?: string;
-          sort_order?: number;
-          created_at?: string;
-        };
+          alt?: string
+          created_at?: string
+          id?: string
+          product_id: string
+          sort_order?: number
+          src: string
+        }
         Update: {
-          id?: string;
-          product_id?: string;
-          src?: string;
-          alt?: string;
-          sort_order?: number;
-          created_at?: string;
-        };
+          alt?: string
+          created_at?: string
+          id?: string
+          product_id?: string
+          sort_order?: number
+          src?: string
+        }
         Relationships: [
           {
-            foreignKeyName: "product_images_product_id_fkey";
-            columns: ["product_id"];
-            isOneToOne: false;
-            referencedRelation: "products";
-            referencedColumns: ["id"];
+            foreignKeyName: "product_images_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
       product_vehicle_compatibility: {
         Row: {
-          id: string;
-          product_id: string;
-          make_id: string;
-          model_id: string;
-          year_from: number;
-          year_to: number;
-        };
+          id: string
+          make_id: string
+          model_id: string
+          product_id: string
+          year_from: number
+          year_to: number
+        }
         Insert: {
-          id?: string;
-          product_id: string;
-          make_id: string;
-          model_id: string;
-          year_from: number;
-          year_to: number;
-        };
+          id?: string
+          make_id: string
+          model_id: string
+          product_id: string
+          year_from: number
+          year_to: number
+        }
         Update: {
-          id?: string;
-          product_id?: string;
-          make_id?: string;
-          model_id?: string;
-          year_from?: number;
-          year_to?: number;
-        };
+          id?: string
+          make_id?: string
+          model_id?: string
+          product_id?: string
+          year_from?: number
+          year_to?: number
+        }
         Relationships: [
           {
-            foreignKeyName: "product_vehicle_compatibility_product_id_fkey";
-            columns: ["product_id"];
-            isOneToOne: false;
-            referencedRelation: "products";
-            referencedColumns: ["id"];
+            foreignKeyName: "product_vehicle_compatibility_make_id_fkey"
+            columns: ["make_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_makes"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "product_vehicle_compatibility_make_id_fkey";
-            columns: ["make_id"];
-            isOneToOne: false;
-            referencedRelation: "vehicle_makes";
-            referencedColumns: ["id"];
+            foreignKeyName: "product_vehicle_compatibility_model_id_fkey"
+            columns: ["model_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_models"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "product_vehicle_compatibility_model_id_fkey";
-            columns: ["model_id"];
-            isOneToOne: false;
-            referencedRelation: "vehicle_models";
-            referencedColumns: ["id"];
+            foreignKeyName: "product_vehicle_compatibility_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
       products: {
         Row: {
-          id: string;
-          name: string;
-          slug: string;
-          short_description: string;
-          full_description: string;
-          price: number;
-          sale_price: number | null;
-          stock: number;
-          category_id: string;
-          brand: string | null;
-          requires_installation: boolean;
-          delivery_days: string;
-          sku: string;
-          tags: string[];
-          is_best_seller: boolean;
-          is_new: boolean;
-          is_visible: boolean;
-          rating: number;
-          review_count: number;
-          purchases_this_month: number;
-          seo_title: string | null;
-          seo_description: string | null;
-          created_at: string;
-          updated_at: string;
-        };
+          brand: string | null
+          category_id: string
+          created_at: string
+          delivery_days: string
+          full_description: string
+          id: string
+          is_best_seller: boolean
+          is_deleted: boolean
+          is_new: boolean
+          is_visible: boolean
+          name: string
+          price: number
+          purchases_this_month: number
+          rating: number
+          requires_installation: boolean
+          review_count: number
+          sale_price: number | null
+          seo_description: string | null
+          seo_title: string | null
+          short_description: string
+          sku: string
+          slug: string
+          stock: number
+          tags: string[]
+          updated_at: string
+        }
         Insert: {
-          id?: string;
-          name: string;
-          slug: string;
-          short_description?: string;
-          full_description?: string;
-          price: number;
-          sale_price?: number | null;
-          stock?: number;
-          category_id: string;
-          brand?: string | null;
-          requires_installation?: boolean;
-          delivery_days?: string;
-          sku: string;
-          tags?: string[];
-          is_best_seller?: boolean;
-          is_new?: boolean;
-          is_visible?: boolean;
-          rating?: number;
-          review_count?: number;
-          purchases_this_month?: number;
-          seo_title?: string | null;
-          seo_description?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
+          brand?: string | null
+          category_id: string
+          created_at?: string
+          delivery_days?: string
+          full_description?: string
+          id?: string
+          is_best_seller?: boolean
+          is_deleted?: boolean
+          is_new?: boolean
+          is_visible?: boolean
+          name: string
+          price: number
+          purchases_this_month?: number
+          rating?: number
+          requires_installation?: boolean
+          review_count?: number
+          sale_price?: number | null
+          seo_description?: string | null
+          seo_title?: string | null
+          short_description?: string
+          sku: string
+          slug: string
+          stock?: number
+          tags?: string[]
+          updated_at?: string
+        }
         Update: {
-          id?: string;
-          name?: string;
-          slug?: string;
-          short_description?: string;
-          full_description?: string;
-          price?: number;
-          sale_price?: number | null;
-          stock?: number;
-          category_id?: string;
-          brand?: string | null;
-          requires_installation?: boolean;
-          delivery_days?: string;
-          sku?: string;
-          tags?: string[];
-          is_best_seller?: boolean;
-          is_new?: boolean;
-          is_visible?: boolean;
-          rating?: number;
-          review_count?: number;
-          purchases_this_month?: number;
-          seo_title?: string | null;
-          seo_description?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
+          brand?: string | null
+          category_id?: string
+          created_at?: string
+          delivery_days?: string
+          full_description?: string
+          id?: string
+          is_best_seller?: boolean
+          is_deleted?: boolean
+          is_new?: boolean
+          is_visible?: boolean
+          name?: string
+          price?: number
+          purchases_this_month?: number
+          rating?: number
+          requires_installation?: boolean
+          review_count?: number
+          sale_price?: number | null
+          seo_description?: string | null
+          seo_title?: string | null
+          short_description?: string
+          sku?: string
+          slug?: string
+          stock?: number
+          tags?: string[]
+          updated_at?: string
+        }
         Relationships: [
           {
-            foreignKeyName: "products_category_id_fkey";
-            columns: ["category_id"];
-            isOneToOne: false;
-            referencedRelation: "categories";
-            referencedColumns: ["id"];
+            foreignKeyName: "products_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
       reviews: {
         Row: {
-          id: string;
-          product_id: string;
-          name: string;
-          vehicle_make: string;
-          vehicle_model: string;
-          vehicle_year: number;
-          rating: number;
-          text: string;
-          is_approved: boolean;
-          date: string;
-          created_at: string;
-          updated_at: string;
-        };
+          created_at: string
+          date: string
+          id: string
+          is_approved: boolean
+          name: string
+          product_id: string
+          rating: number
+          text: string
+          updated_at: string
+          vehicle_make: string
+          vehicle_model: string
+          vehicle_year: number
+        }
         Insert: {
-          id?: string;
-          product_id: string;
-          name: string;
-          vehicle_make: string;
-          vehicle_model: string;
-          vehicle_year: number;
-          rating: number;
-          text: string;
-          is_approved?: boolean;
-          date?: string;
-          created_at?: string;
-          updated_at?: string;
-        };
+          created_at?: string
+          date?: string
+          id?: string
+          is_approved?: boolean
+          name: string
+          product_id: string
+          rating: number
+          text: string
+          updated_at?: string
+          vehicle_make: string
+          vehicle_model: string
+          vehicle_year: number
+        }
         Update: {
-          id?: string;
-          product_id?: string;
-          name?: string;
-          vehicle_make?: string;
-          vehicle_model?: string;
-          vehicle_year?: number;
-          rating?: number;
-          text?: string;
-          is_approved?: boolean;
-          date?: string;
-          created_at?: string;
-          updated_at?: string;
-        };
+          created_at?: string
+          date?: string
+          id?: string
+          is_approved?: boolean
+          name?: string
+          product_id?: string
+          rating?: number
+          text?: string
+          updated_at?: string
+          vehicle_make?: string
+          vehicle_model?: string
+          vehicle_year?: number
+        }
         Relationships: [
           {
-            foreignKeyName: "reviews_product_id_fkey";
-            columns: ["product_id"];
-            isOneToOne: false;
-            referencedRelation: "products";
-            referencedColumns: ["id"];
+            foreignKeyName: "reviews_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
       site_settings: {
         Row: {
-          id: string;
-          data: Json;
-          updated_at: string;
-        };
+          data: Json
+          id: string
+          updated_at: string
+        }
         Insert: {
-          id: string;
-          data?: Json;
-          updated_at?: string;
-        };
+          data?: Json
+          id?: string
+          updated_at?: string
+        }
         Update: {
-          id?: string;
-          data?: Json;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
+          data?: Json
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       static_pages: {
         Row: {
-          id: string;
-          slug: string;
-          title: string;
-          content: Json;
-          seo_title: string | null;
-          seo_description: string | null;
-          is_published: boolean;
-          created_at: string;
-          updated_at: string;
-        };
+          content: Json
+          created_at: string
+          id: string
+          is_published: boolean
+          seo_description: string | null
+          seo_title: string | null
+          slug: string
+          title: string
+          updated_at: string
+        }
         Insert: {
-          id?: string;
-          slug: string;
-          title?: string;
-          content?: Json;
-          seo_title?: string | null;
-          seo_description?: string | null;
-          is_published?: boolean;
-          created_at?: string;
-          updated_at?: string;
-        };
+          content?: Json
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          seo_description?: string | null
+          seo_title?: string | null
+          slug: string
+          title?: string
+          updated_at?: string
+        }
         Update: {
-          id?: string;
-          slug?: string;
-          title?: string;
-          content?: Json;
-          seo_title?: string | null;
-          seo_description?: string | null;
-          is_published?: boolean;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      testimonials: {
+          content?: Json
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          seo_description?: string | null
+          seo_title?: string | null
+          slug?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      stock_reservations: {
         Row: {
-          id: string;
-          name: string;
-          avatar_path: string | null;
-          vehicle_image_path: string | null;
-          vehicle_make: string;
-          vehicle_model: string;
-          vehicle_year: number;
-          service: string;
-          rating: number;
-          text: string;
-          is_approved: boolean;
-          sort_order: number;
-          created_at: string;
-          updated_at: string;
-        };
+          created_at: string | null
+          expires_at: string
+          id: string
+          order_id: string
+          product_id: string
+          quantity: number
+          resolved_at: string | null
+          status: string
+        }
         Insert: {
-          id?: string;
-          name: string;
-          avatar_path?: string | null;
-          vehicle_image_path?: string | null;
-          vehicle_make: string;
-          vehicle_model: string;
-          vehicle_year: number;
-          service: string;
-          rating: number;
-          text: string;
-          is_approved?: boolean;
-          sort_order?: number;
-          created_at?: string;
-          updated_at?: string;
-        };
+          created_at?: string | null
+          expires_at: string
+          id?: string
+          order_id: string
+          product_id: string
+          quantity: number
+          resolved_at?: string | null
+          status?: string
+        }
         Update: {
-          id?: string;
-          name?: string;
-          avatar_path?: string | null;
-          vehicle_image_path?: string | null;
-          vehicle_make?: string;
-          vehicle_model?: string;
-          vehicle_year?: number;
-          service?: string;
-          rating?: number;
-          text?: string;
-          is_approved?: boolean;
-          sort_order?: number;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      vehicle_makes: {
-        Row: {
-          id: string;
-          name: string;
-          sort_order: number;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          name: string;
-          sort_order?: number;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          name?: string;
-          sort_order?: number;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      vehicle_models: {
-        Row: {
-          id: string;
-          make_id: string;
-          name: string;
-          year_from: number;
-          year_to: number;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          make_id: string;
-          name: string;
-          year_from: number;
-          year_to: number;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          make_id?: string;
-          name?: string;
-          year_from?: number;
-          year_to?: number;
-          created_at?: string;
-          updated_at?: string;
-        };
+          created_at?: string | null
+          expires_at?: string
+          id?: string
+          order_id?: string
+          product_id?: string
+          quantity?: number
+          resolved_at?: string | null
+          status?: string
+        }
         Relationships: [
           {
-            foreignKeyName: "vehicle_models_make_id_fkey";
-            columns: ["make_id"];
-            isOneToOne: false;
-            referencedRelation: "vehicle_makes";
-            referencedColumns: ["id"];
+            foreignKeyName: "stock_reservations_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
           },
-        ];
-      };
-    };
+          {
+            foreignKeyName: "stock_reservations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      testimonials: {
+        Row: {
+          avatar_path: string | null
+          created_at: string
+          id: string
+          is_approved: boolean
+          is_deleted: boolean
+          name: string
+          rating: number
+          service: string
+          sort_order: number
+          text: string
+          updated_at: string
+          vehicle_image_path: string | null
+          vehicle_make: string
+          vehicle_model: string
+          vehicle_year: number
+        }
+        Insert: {
+          avatar_path?: string | null
+          created_at?: string
+          id?: string
+          is_approved?: boolean
+          is_deleted?: boolean
+          name: string
+          rating: number
+          service: string
+          sort_order?: number
+          text: string
+          updated_at?: string
+          vehicle_image_path?: string | null
+          vehicle_make: string
+          vehicle_model: string
+          vehicle_year: number
+        }
+        Update: {
+          avatar_path?: string | null
+          created_at?: string
+          id?: string
+          is_approved?: boolean
+          is_deleted?: boolean
+          name?: string
+          rating?: number
+          service?: string
+          sort_order?: number
+          text?: string
+          updated_at?: string
+          vehicle_image_path?: string | null
+          vehicle_make?: string
+          vehicle_model?: string
+          vehicle_year?: number
+        }
+        Relationships: []
+      }
+      vehicle_makes: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      vehicle_models: {
+        Row: {
+          created_at: string
+          id: string
+          make_id: string
+          name: string
+          updated_at: string
+          year_from: number
+          year_to: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          make_id: string
+          name: string
+          updated_at?: string
+          year_from: number
+          year_to: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          make_id?: string
+          name?: string
+          updated_at?: string
+          year_from?: number
+          year_to?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_models_make_id_fkey"
+            columns: ["make_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_makes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
     Views: {
-      [_ in never]: never;
-    };
+      [_ in never]: never
+    }
     Functions: {
-      is_admin: {
-        Args: Record<PropertyKey, never>;
-        Returns: boolean;
-      };
-      generate_order_number: {
-        Args: Record<PropertyKey, never>;
-        Returns: string;
-      };
-    };
+      auto_cancel_expired_orders: { Args: never; Returns: number }
+      available_stock: { Args: { p_product_id: string }; Returns: number }
+      generate_order_number: { Args: never; Returns: string }
+      is_admin: { Args: never; Returns: boolean }
+      mark_abandoned_orders: {
+        Args: never
+        Returns: {
+          customer_email: string
+          order_id: string
+          order_number: string
+        }[]
+      }
+      release_expired_reservations: { Args: never; Returns: number }
+    }
     Enums: {
-      [_ in never]: never;
-    };
+      [_ in never]: never
+    }
     CompositeTypes: {
-      [_ in never]: never;
-    };
-  };
-};
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const

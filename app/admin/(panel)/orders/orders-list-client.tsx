@@ -11,9 +11,10 @@ interface OrderRow {
   customer_name: string;
   customer_phone: string;
   status: string;
+  payment_status: string;
   total: number;
   item_count: number;
-  created_at: string;
+  created_at: string | null;
 }
 
 const STATUS_TABS = [
@@ -33,6 +34,16 @@ const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
   shipped: { label: "נשלח", color: "bg-purple-500/10 text-purple-400 border-purple-500/20" },
   delivered: { label: "נמסר", color: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" },
   cancelled: { label: "בוטל", color: "bg-red-500/10 text-red-400 border-red-500/20" },
+};
+
+const PAYMENT_STATUS_CONFIG: Record<string, { label: string; color: string }> = {
+  none: { label: "ללא", color: "bg-white/5 text-white/40 border-white/10" },
+  pending: { label: "ממתין", color: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20" },
+  authorized: { label: "מורשה", color: "bg-blue-500/10 text-blue-400 border-blue-500/20" },
+  paid: { label: "שולם", color: "bg-green-500/10 text-green-400 border-green-500/20" },
+  failed: { label: "נכשל", color: "bg-red-500/10 text-red-400 border-red-500/20" },
+  refunded: { label: "הוחזר", color: "bg-purple-500/10 text-purple-400 border-purple-500/20" },
+  cancelled: { label: "בוטל", color: "bg-red-500/5 text-red-300 border-red-500/10" },
 };
 
 export function OrdersListClient({ orders }: { orders: OrderRow[] }) {
@@ -115,12 +126,14 @@ export function OrdersListClient({ orders }: { orders: OrderRow[] }) {
                 <th className="text-right py-3 px-4 text-white/50 font-medium">פריטים</th>
                 <th className="text-right py-3 px-4 text-white/50 font-medium">סה״כ</th>
                 <th className="text-right py-3 px-4 text-white/50 font-medium">סטטוס</th>
+                <th className="text-right py-3 px-4 text-white/50 font-medium">תשלום</th>
                 <th className="text-right py-3 px-4 text-white/50 font-medium">תאריך</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
               {filtered.map((order) => {
                 const statusCfg = STATUS_CONFIG[order.status] ?? { label: order.status, color: "bg-white/5 text-white/60" };
+                const paymentCfg = PAYMENT_STATUS_CONFIG[order.payment_status] ?? { label: order.payment_status, color: "bg-white/5 text-white/60" };
                 return (
                   <tr
                     key={order.id}
@@ -145,8 +158,13 @@ export function OrdersListClient({ orders }: { orders: OrderRow[] }) {
                         {statusCfg.label}
                       </span>
                     </td>
+                    <td className="py-3 px-4">
+                      <span className={cn("inline-block text-xs font-medium px-2.5 py-1 rounded-full border", paymentCfg.color)}>
+                        {paymentCfg.label}
+                      </span>
+                    </td>
                     <td className="py-3 px-4 text-white/50 text-xs font-accent text-ltr whitespace-nowrap">
-                      {new Date(order.created_at).toLocaleDateString("he-IL")}
+                      {order.created_at ? new Date(order.created_at).toLocaleDateString("he-IL") : "—"}
                     </td>
                   </tr>
                 );

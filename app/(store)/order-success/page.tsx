@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { getBestSellers } from "@/lib/supabase/queries/products";
 import { OrderSuccessClient } from "./order-success-client";
 
 export const metadata: Metadata = {
@@ -7,7 +8,10 @@ export const metadata: Metadata = {
   description: "ההזמנה שלך התקבלה בהצלחה",
 };
 
-export default function OrderSuccessPage() {
+export default async function OrderSuccessPage() {
+  const bestSellers = await getBestSellers();
+  const recommendations = bestSellers.slice(0, 4);
+
   return (
     <Suspense
       fallback={
@@ -16,7 +20,7 @@ export default function OrderSuccessPage() {
         </div>
       }
     >
-      <OrderSuccessClient />
+      <OrderSuccessClient recommendations={recommendations} />
     </Suspense>
   );
 }

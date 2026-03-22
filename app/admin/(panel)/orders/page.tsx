@@ -8,7 +8,7 @@ export default async function AdminOrdersPage() {
   const supabase = await getSupabase();
   const { data: orders, error } = await supabase
     .from("orders")
-    .select("id, order_number, customer_name, customer_phone, status, total, item_count, created_at")
+    .select("id, order_number, customer_name, customer_phone, status, payment_status, total, item_count, created_at")
     .order("created_at", { ascending: false });
 
   if (error) console.error("AdminOrders error:", error);

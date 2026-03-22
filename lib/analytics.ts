@@ -99,3 +99,26 @@ export function trackSearch(query: string, resultCount: number) {
 export function trackSelectVehicle(make: string, model: string, year: number) {
   trackEvent("select_vehicle", { make, model, year });
 }
+
+export function trackPaymentRedirected(orderNumber: string, amount: number) {
+  trackEvent("payment_redirected", {
+    order_number: orderNumber,
+    value: amount,
+    currency: "ILS",
+  });
+}
+
+export function trackPurchase(orderNumber: string, total: number, itemCount: number) {
+  trackEvent("purchase", {
+    transaction_id: orderNumber,
+    value: total,
+    currency: "ILS",
+    items_count: itemCount,
+  });
+}
+
+export function trackPaymentFailed(orderNumber: string) {
+  trackEvent("payment_failed", {
+    order_number: orderNumber,
+  });
+}

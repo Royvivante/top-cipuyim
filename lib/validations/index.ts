@@ -168,6 +168,7 @@ export const checkoutSchema = z.object({
   customerName: z.string().min(2, "שם חובה (לפחות 2 תווים)"),
   customerPhone: z.string().regex(/^0\d{1,2}-?\d{7}$/, "מספר טלפון לא תקין"),
   customerNotes: z.string().default(""),
+  customerEmail: z.string().email("כתובת אימייל לא תקינה").optional().or(z.literal("")),
 });
 
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
@@ -184,6 +185,20 @@ export const orderStatusSchema = z.enum([
 ]);
 
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
+
+// ── Payment Status ──
+
+export const paymentStatusSchema = z.enum([
+  "none",
+  "pending",
+  "authorized",
+  "paid",
+  "failed",
+  "refunded",
+  "cancelled",
+]);
+
+export type PaymentStatusValue = z.infer<typeof paymentStatusSchema>;
 
 // ── Homepage Section Draft ──
 
