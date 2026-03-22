@@ -1,0 +1,86 @@
+"use client";
+
+import Link from "next/link";
+import { motion } from "framer-motion";
+import type { Product } from "@/types/product";
+import { ProductCard } from "@/components/ui/product-card";
+
+const SECTION_CONTENT = {
+  heading: "המוצרים הנמכרים ביותר",
+  subheading: "נבחרו על ידי אלפי לקוחות בדיוק כמוך",
+  ctaAll: "לכל המוצרים",
+};
+
+const EASE_SMOOTH: [number, number, number, number] = [0.16, 1, 0.3, 1];
+
+const cardVariants = {
+  hidden: { opacity: 0, y: 24 },
+  visible: (i: number) => ({
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.5,
+      ease: EASE_SMOOTH,
+      delay: i * 0.08,
+    },
+  }),
+};
+
+interface FeaturedProductsProps {
+  products: Product[];
+}
+
+export function FeaturedProducts({ products }: FeaturedProductsProps) {
+  const featuredProducts = products
+    .sort((a, b) => b.purchasesThisMonth - a.purchasesThisMonth)
+    .slice(0, 6);
+  return (
+    <section className="section-spacing" aria-labelledby="featured-heading">
+      <div className="container-site">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10 md:mb-14">
+          <div>
+            <h2 id="featured-heading" className="text-h2 text-brand-white mb-2">
+              {SECTION_CONTENT.heading}
+            </h2>
+            <p className="text-text-secondary text-lg">
+              {SECTION_CONTENT.subheading}
+            </p>
+          </div>
+          <Link
+            href="/products"
+            className="shrink-0 inline-flex items-center gap-1.5 text-brand-orange hover:text-brand-orange-hover font-semibold text-sm transition-colors duration-150"
+          >
+            {SECTION_CONTENT.ctaAll}
+            <svg
+              className="w-4 h-4 rtl:rotate-180"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2.5}
+              aria-hidden="true"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </Link>
+        </div>
+
+        {/* Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
+          {featuredProducts.map((product, index) => (
+            <motion.div
+              key={product.id}
+              custom={index}
+              variants={cardVariants}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, margin: "-40px" }}
+            >
+              <ProductCard product={product} />
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
