@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 import { StoreHydration } from "@/components/layout/store-hydration";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
