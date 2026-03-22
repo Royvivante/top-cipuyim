@@ -4,5 +4,6 @@
  */
 export function getImageUrl(path: string): string {
   if (!path) return "/placeholder.png";
-  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/images/${path}`;
+  const base = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim();
+  return `${base}/storage/v1/object/public/images/${path}`;
 }
