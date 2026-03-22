@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import NextImage from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
@@ -14,7 +15,7 @@ import {
   HelpCircle,
   FileText,
   Navigation,
-  Image,
+  Image as ImageIcon,
   LogOut,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -42,7 +43,7 @@ const NAV_SECTIONS = [
       { label: "עמוד הבית", href: "/admin/homepage", icon: Home },
       { label: "דפים סטטיים", href: "/admin/pages", icon: FileText },
       { label: "ניווט", href: "/admin/navigation", icon: Navigation },
-      { label: "גלריה", href: "/admin/gallery", icon: Image },
+      { label: "גלריה", href: "/admin/gallery", icon: ImageIcon },
     ],
   },
   {
@@ -80,9 +81,15 @@ export function AdminSidebar() {
     <aside className="hidden md:flex md:w-64 flex-col border-l border-white/10 bg-[#111111]">
       {/* Logo */}
       <div className="flex items-center gap-2 px-5 h-16 border-b border-white/10 shrink-0">
-        <Link href="/admin" className="text-lg font-bold text-white">
-          <span className="font-accent text-ltr font-black">TOP</span>{" "}
-          <span className="text-brand-orange">ניהול</span>
+        <Link href="/admin" className="flex items-center gap-2">
+          <NextImage
+            src="/logo.png"
+            alt="TOP ציפויים"
+            width={100}
+            height={36}
+            className="h-7 w-auto"
+          />
+          <span className="text-xs text-brand-orange font-semibold">ניהול</span>
         </Link>
       </div>
 

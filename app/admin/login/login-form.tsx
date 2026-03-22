@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Lock, Mail, Eye, EyeOff, AlertCircle } from "lucide-react";
+import Image from "next/image";
 
 export function LoginForm() {
   const [email, setEmail] = useState("");
@@ -46,10 +47,13 @@ export function LoginForm() {
     <div className="w-full max-w-sm px-4">
       {/* Logo */}
       <div className="text-center mb-8">
-        <h1 className="text-2xl font-bold text-white mb-2">
-          <span className="font-accent text-ltr font-black">TOP</span>{" "}
-          <span className="text-brand-orange">ציפויים</span>
-        </h1>
+        <Image
+          src="/logo.png"
+          alt="TOP ציפויים"
+          width={180}
+          height={64}
+          className="h-14 w-auto mx-auto mb-2"
+        />
         <p className="text-white/50 text-sm">כניסה לפאנל הניהול</p>
       </div>
 

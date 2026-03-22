@@ -35,7 +35,7 @@ export default async function HomePage() {
   const faqs = results[4].status === "fulfilled" ? results[4].value : [];
   const settings = results[5].status === "fulfilled"
     ? results[5].value
-    : { phone: "050-1234567", phoneRaw: "+972501234567" } as Awaited<ReturnType<typeof getSiteSettings>>;
+    : { phone: "050-7255522", phoneRaw: "+972507255522" } as Awaited<ReturnType<typeof getSiteSettings>>;
   const heroContent = results[6].status === "fulfilled" ? results[6].value : null;
   const beforeAfterContent = results[7].status === "fulfilled" ? results[7].value : null;
 
