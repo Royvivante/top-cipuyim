@@ -25,7 +25,7 @@ export default async function StoreLayout({
   const categories = results[0].status === "fulfilled" ? results[0].value : [];
   const settings = results[1].status === "fulfilled"
     ? results[1].value
-    : { nameHe: "TOP ציפויים", phoneRaw: "+972501234567" } as Awaited<ReturnType<typeof getSiteSettings>>;
+    : { nameHe: "TOP ציפויים", phoneRaw: "+972507255522" } as Awaited<ReturnType<typeof getSiteSettings>>;
 
   if (results[0].status === "rejected") console.error("Layout categories error:", results[0].reason);
   if (results[1].status === "rejected") console.error("Layout settings error:", results[1].reason);

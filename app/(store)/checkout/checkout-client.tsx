@@ -160,7 +160,7 @@ export function CheckoutClient() {
                 required
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="050-1234567"
+                placeholder="050-7255522"
                 dir="ltr"
                 disabled={submitting}
                 className="w-full bg-surface-dark border border-surface-line rounded-lg px-4 py-3 text-brand-white placeholder:text-text-secondary/50 focus:outline-none focus:border-brand-orange transition-colors font-accent text-ltr disabled:opacity-50"

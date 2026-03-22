@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Phone, Mail, MapPin, Clock } from "lucide-react";
 import { getSiteSettings } from "@/lib/supabase/queries/settings";
 import { getCategories } from "@/lib/supabase/queries/categories";
@@ -79,9 +80,14 @@ export async function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-8">
           {/* Col 1: Brand */}
           <div>
-            <Link href="/" className="inline-block text-xl font-bold mb-3">
-              <span className="font-accent text-ltr font-black">TOP</span>{" "}
-              <span className="text-brand-orange">ציפויים</span>
+            <Link href="/" className="inline-block mb-3">
+              <Image
+                src="/logo.png"
+                alt="TOP ציפויים"
+                width={140}
+                height={50}
+                className="h-10 w-auto"
+              />
             </Link>
             <p className="text-text-secondary text-sm leading-relaxed mb-5">
               {config.tagline}. מומחים בהתקנה מקצועית עם אחריות מלאה —

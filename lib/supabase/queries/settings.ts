@@ -35,10 +35,10 @@ const DEFAULT_SETTINGS: SiteSettings = {
   name: "TOP Cipuyim",
   nameHe: "TOP ציפויים",
   tagline: "חלונות כהים ואביזרים לרכב",
-  whatsappNumber: "972501234567",
+  whatsappNumber: "972507255522",
   whatsappDefaultMessage: "היי, אשמח לשמוע פרטים על השירותים שלכם",
-  phone: "050-1234567",
-  phoneRaw: "+972501234567",
+  phone: "050-7255522",
+  phoneRaw: "+972507255522",
   email: "info@topcipuyim.co.il",
   address: "רחוב הרכב 1, פתח תקווה",
   hours: {
