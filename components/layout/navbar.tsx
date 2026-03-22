@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Search, ShoppingCart, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -77,11 +78,17 @@ export function Navbar({ categories, siteNameHe }: NavbarProps) {
         {/* Logo */}
         <Link
           href="/"
-          className="flex items-center gap-1.5 text-xl font-bold shrink-0"
+          className="shrink-0"
           aria-label={`${siteNameHe} — דף הבית`}
         >
-          <span className="font-accent text-ltr font-black">TOP</span>
-          <span className="text-brand-orange">ציפויים</span>
+          <Image
+            src="/logo.png"
+            alt="TOP ציפויים"
+            width={140}
+            height={50}
+            className="h-10 w-auto"
+            priority
+          />
         </Link>
 
         {/* Desktop nav links */}
@@ -182,10 +189,13 @@ export function Navbar({ categories, siteNameHe }: NavbarProps) {
       >
         {/* Close row */}
         <div className="flex items-center justify-between px-4 h-16 border-b border-surface-line shrink-0">
-          <span className="font-bold">
-            <span className="font-accent text-ltr font-black">TOP</span>{" "}
-            <span className="text-brand-orange">ציפויים</span>
-          </span>
+          <Image
+            src="/logo.png"
+            alt="TOP ציפויים"
+            width={120}
+            height={42}
+            className="h-8 w-auto"
+          />
           <button
             type="button"
             onClick={() => setMenuOpen(false)}

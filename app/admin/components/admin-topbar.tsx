@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import NextImage from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Menu,
@@ -16,7 +17,7 @@ import {
   HelpCircle,
   FileText,
   Navigation,
-  Image,
+  Image as ImageIcon,
   LogOut,
   ExternalLink,
 } from "lucide-react";
@@ -30,7 +31,7 @@ const MOBILE_NAV = [
   { label: "עמוד הבית", href: "/admin/homepage", icon: Home },
   { label: "דפים", href: "/admin/pages", icon: FileText },
   { label: "ניווט", href: "/admin/navigation", icon: Navigation },
-  { label: "גלריה", href: "/admin/gallery", icon: Image },
+  { label: "גלריה", href: "/admin/gallery", icon: ImageIcon },
   { label: "המלצות", href: "/admin/testimonials", icon: Star },
   { label: "ביקורות", href: "/admin/reviews", icon: MessageSquare },
   { label: "שאלות נפוצות", href: "/admin/faqs", icon: HelpCircle },
@@ -109,9 +110,15 @@ export function AdminTopbar() {
           {/* Drawer */}
           <div className="absolute inset-y-0 right-0 w-72 bg-[#111111] border-l border-white/10 flex flex-col">
             <div className="flex items-center justify-between px-5 h-16 border-b border-white/10">
-              <span className="text-lg font-bold text-white">
-                <span className="font-accent text-ltr font-black">TOP</span>{" "}
-                <span className="text-brand-orange">ניהול</span>
+              <span className="flex items-center gap-2">
+                <NextImage
+                  src="/logo.png"
+                  alt="TOP ציפויים"
+                  width={100}
+                  height={36}
+                  className="h-7 w-auto"
+                />
+                <span className="text-xs text-brand-orange font-semibold">ניהול</span>
               </span>
               <button
                 type="button"
