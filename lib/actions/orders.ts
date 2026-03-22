@@ -6,21 +6,22 @@ import { verifyAdmin, logAction } from "./helpers";
 import { validate, checkoutSchema } from "@/lib/validations";
 import type { CheckoutInput } from "@/lib/validations";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { getPaymentProvider } from "@/lib/payments";
+import { reserveStock, releaseReservations } from "@/lib/payments/stock-reservation";
+import { sendEmail } from "@/lib/email/send";
+import { orderStatusUpdateEmail, getStatusLabelHe } from "@/lib/email/templates";
 
 type SimpleResult = { success: boolean; error?: string };
 
 interface CartItemInput {
   productId: string;
-  name: string;
-  sku: string;
-  price: number;
   quantity: number;
 }
 
 interface CreateOrderResult {
   success: true;
   orderNumber: string;
-  whatsAppUrl: string;
+  redirectUrl: string;
 }
 
 interface CreateOrderError {
@@ -54,11 +55,11 @@ export async function createOrder(
 
   const supabase = await createClient();
 
-  // Validate stock for all items
+  // Fetch product data server-side (never trust client prices)
   const productIds = items.map((i) => i.productId);
   const { data: products, error: fetchError } = await supabase
     .from("products")
-    .select("id, name, stock")
+    .select("id, name, sku, price, sale_price, stock")
     .in("id", productIds);
 
   if (fetchError || !products) {
@@ -66,28 +67,34 @@ export async function createOrder(
   }
 
   const productMap = new Map(products.map((p) => [p.id, p]));
-  const outOfStockItems: string[] = [];
 
+  // Validate all products exist
+  const missingItems: string[] = [];
   for (const item of items) {
-    const product = productMap.get(item.productId);
-    if (!product) {
-      outOfStockItems.push(item.name);
-      continue;
+    if (!productMap.has(item.productId)) {
+      missingItems.push(item.productId);
     }
-    if (product.stock < item.quantity) {
-      outOfStockItems.push(
-        `${product.name} (נותרו ${product.stock} יחידות)`
-      );
-    }
+  }
+  if (missingItems.length > 0) {
+    return { success: false, error: "חלק מהמוצרים לא נמצאו" };
   }
 
-  if (outOfStockItems.length > 0) {
+  // Server-side price calculation
+  const orderItems = items.map((item) => {
+    const product = productMap.get(item.productId)!;
+    const unitPrice = product.sale_price ?? product.price;
     return {
-      success: false,
-      error: "חלק מהפריטים אינם זמינים במלאי",
-      outOfStockItems,
+      productId: item.productId,
+      productName: product.name,
+      productSku: product.sku,
+      price: unitPrice,
+      quantity: item.quantity,
+      lineTotal: unitPrice * item.quantity,
     };
-  }
+  });
+
+  const total = orderItems.reduce((sum, i) => sum + i.lineTotal, 0);
+  const itemCount = orderItems.reduce((sum, i) => sum + i.quantity, 0);
 
   // Generate order number
   const { data: orderNumResult, error: seqError } = await supabase.rpc(
@@ -101,20 +108,7 @@ export async function createOrder(
 
   const orderNumber = orderNumResult as string;
 
-  // Calculate totals
-  const orderItems = items.map((item) => ({
-    productId: item.productId,
-    productName: item.name,
-    productSku: item.sku,
-    price: item.price,
-    quantity: item.quantity,
-    lineTotal: item.price * item.quantity,
-  }));
-
-  const total = orderItems.reduce((sum, i) => sum + i.lineTotal, 0);
-  const itemCount = orderItems.reduce((sum, i) => sum + i.quantity, 0);
-
-  // Insert order
+  // Insert order with pending payment status
   const { data: order, error: orderError } = await supabase
     .from("orders")
     .insert({
@@ -122,8 +116,11 @@ export async function createOrder(
       customer_name: customer.customerName,
       customer_phone: customer.customerPhone,
       customer_notes: customer.customerNotes,
+      customer_email: customer.customerEmail || null,
       total,
       item_count: itemCount,
+      payment_status: "pending",
+      server_total: total,
     })
     .select("id")
     .single();
@@ -150,44 +147,233 @@ export async function createOrder(
     console.error("createOrder items error:", itemsError);
   }
 
-  // Decrement stock for each item + log inventory
-  for (const item of orderItems) {
-    const { error: stockError } = await supabase
-      .from("products")
-      .update({ stock: (productMap.get(item.productId)!.stock - item.quantity) })
-      .eq("id", item.productId)
-      .gte("stock", item.quantity);
+  // Reserve stock (instead of immediate decrement)
+  const reserveResult = await reserveStock(
+    supabase,
+    order.id,
+    items.map((i) => ({ productId: i.productId, quantity: i.quantity }))
+  );
 
-    if (stockError) {
-      console.error("Stock update error for", item.productId, stockError);
-    }
+  if (!reserveResult.success) {
+    // Clean up: delete the order we just created
+    await supabase.from("order_items").delete().eq("order_id", order.id);
+    await supabase.from("orders").delete().eq("id", order.id);
+    return {
+      success: false,
+      error: "חלק מהפריטים אינם זמינים במלאי",
+      outOfStockItems: reserveResult.outOfStockItems,
+    };
+  }
 
-    await supabase.from("inventory_logs").insert({
-      product_id: item.productId,
-      change: -item.quantity,
-      reason: "order",
-      reference_id: order.id,
+  // Create payment session
+  const provider = getPaymentProvider();
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
+  let paymentSession;
+  try {
+    paymentSession = await provider.createSession({
+      orderId: order.id,
+      orderNumber,
+      amount: total,
+      currency: "ILS",
+      customerName: customer.customerName,
+      customerPhone: customer.customerPhone,
+      items: orderItems.map((i) => ({
+        name: i.productName,
+        sku: i.productSku,
+        quantity: i.quantity,
+        unitPrice: i.price,
+        lineTotal: i.lineTotal,
+      })),
+      successUrl: `${baseUrl}/order-success?order=${encodeURIComponent(orderNumber)}`,
+      failureUrl: `${baseUrl}/order-failed?order=${encodeURIComponent(orderNumber)}`,
+      cancelUrl: `${baseUrl}/checkout`,
+      metadata: { orderNumber },
+    });
+  } catch (err) {
+    console.error("Payment session creation error:", err);
+    // Release reservations on payment session failure
+    await releaseReservations(supabase, order.id);
+    return { success: false, error: "שגיאה ביצירת עמוד תשלום" };
+  }
+
+  // Store payment session on order
+  await supabase
+    .from("orders")
+    .update({
+      payment_session_id: paymentSession.sessionId,
+      payment_provider: provider.name,
+      payment_amount: total,
+    })
+    .eq("id", order.id);
+
+  revalidateOrders();
+
+  return { success: true, orderNumber, redirectUrl: paymentSession.redirectUrl };
+}
+
+// ── Public: Retry Payment ──
+
+export async function retryPayment(
+  orderNumber: string
+): Promise<{ success: true; redirectUrl: string } | { success: false; error: string }> {
+  const supabase = await createClient();
+
+  const { data: order, error: fetchError } = await supabase
+    .from("orders")
+    .select("id, order_number, customer_name, customer_phone, total, payment_status")
+    .eq("order_number", orderNumber)
+    .single();
+
+  if (fetchError || !order) {
+    return { success: false, error: "הזמנה לא נמצאה" };
+  }
+
+  // Only allow retry for failed or pending
+  if (!["pending", "failed"].includes(order.payment_status)) {
+    return { success: false, error: "לא ניתן לנסות שוב — סטטוס תשלום: " + order.payment_status };
+  }
+
+  // Release old reservations and re-reserve
+  await releaseReservations(supabase, order.id);
+
+  // Get order items
+  const { data: items } = await supabase
+    .from("order_items")
+    .select("product_id, quantity")
+    .eq("order_id", order.id);
+
+  if (!items || items.length === 0) {
+    return { success: false, error: "לא נמצאו פריטים להזמנה" };
+  }
+
+  // Re-reserve stock
+  const reserveResult = await reserveStock(
+    supabase,
+    order.id,
+    items.map((i) => ({ productId: i.product_id, quantity: i.quantity }))
+  );
+
+  if (!reserveResult.success) {
+    return { success: false, error: "חלק מהפריטים אינם זמינים במלאי" };
+  }
+
+  // Create new payment session
+  const provider = getPaymentProvider();
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
+  const { data: orderItems } = await supabase
+    .from("order_items")
+    .select("product_name, product_sku, quantity, price, line_total")
+    .eq("order_id", order.id);
+
+  const paymentSession = await provider.createSession({
+    orderId: order.id,
+    orderNumber: order.order_number,
+    amount: order.total,
+    currency: "ILS",
+    customerName: order.customer_name,
+    customerPhone: order.customer_phone,
+    items: (orderItems ?? []).map((i) => ({
+      name: i.product_name,
+      sku: i.product_sku,
+      quantity: i.quantity,
+      unitPrice: i.price,
+      lineTotal: i.line_total,
+    })),
+    successUrl: `${baseUrl}/order-success?order=${encodeURIComponent(order.order_number)}`,
+    failureUrl: `${baseUrl}/order-failed?order=${encodeURIComponent(order.order_number)}`,
+    cancelUrl: `${baseUrl}/checkout`,
+    metadata: { orderNumber: order.order_number },
+  });
+
+  // Update order with new payment session
+  await supabase
+    .from("orders")
+    .update({
+      payment_session_id: paymentSession.sessionId,
+      payment_provider: provider.name,
+      payment_status: "pending",
+    })
+    .eq("id", order.id);
+
+  return { success: true, redirectUrl: paymentSession.redirectUrl };
+}
+
+// ── Public: Get Order Payment Status (for polling) ──
+
+export async function getOrderPaymentStatus(
+  orderNumber: string
+): Promise<{
+  paymentStatus: string;
+  orderStatus: string;
+  total?: number;
+  itemCount?: number;
+  customerName?: string;
+  whatsAppUrl?: string;
+  orderItems?: { name: string; quantity: number; price: number; lineTotal: number }[];
+  statusLogs?: { status: string; note: string | null; createdAt: string | null }[];
+}> {
+  const supabase = await createClient();
+
+  const { data: order } = await supabase
+    .from("orders")
+    .select("id, order_number, customer_name, customer_phone, customer_notes, status, payment_status, total, item_count")
+    .eq("order_number", orderNumber)
+    .single();
+
+  if (!order) {
+    return { paymentStatus: "none", orderStatus: "unknown" };
+  }
+
+  // Always fetch order items and status logs
+  const { data: items } = await supabase
+    .from("order_items")
+    .select("product_name, quantity, price, line_total")
+    .eq("order_id", order.id);
+
+  const { data: logs } = await supabase
+    .from("order_status_logs")
+    .select("status, note, created_at")
+    .eq("order_id", order.id)
+    .order("created_at", { ascending: true });
+
+  // Build WhatsApp URL for post-payment communication
+  let whatsAppUrl: string | undefined;
+  if (order.payment_status === "paid") {
+    whatsAppUrl = buildWhatsAppUrl({
+      type: "order",
+      orderNumber: order.order_number,
+      customerName: order.customer_name,
+      customerNotes: order.customer_notes ?? undefined,
+      orderItems: (items ?? []).map((i) => ({
+        name: i.product_name,
+        quantity: i.quantity,
+        lineTotal: i.line_total,
+      })),
+      orderTotal: order.total,
     });
   }
 
-  // Build WhatsApp URL
-  const whatsAppUrl = buildWhatsAppUrl({
-    type: "order",
-    orderNumber,
-    customerName: customer.customerName,
-    customerNotes: customer.customerNotes,
-    orderItems: orderItems.map((i) => ({
-      name: i.productName,
+  return {
+    paymentStatus: order.payment_status,
+    orderStatus: order.status,
+    total: order.total,
+    itemCount: order.item_count,
+    customerName: order.customer_name,
+    whatsAppUrl,
+    orderItems: (items ?? []).map((i) => ({
+      name: i.product_name,
       quantity: i.quantity,
-      lineTotal: i.lineTotal,
+      price: i.price,
+      lineTotal: i.line_total,
     })),
-    orderTotal: total,
-  });
-
-  revalidateOrders();
-  revalidateStock();
-
-  return { success: true, orderNumber, whatsAppUrl };
+    statusLogs: (logs ?? []).map((l) => ({
+      status: l.status,
+      note: l.note,
+      createdAt: l.created_at,
+    })),
+  };
 }
 
 // ── Admin: Update Order Status ──
@@ -209,6 +395,29 @@ export async function updateOrderStatus(
     return { success: false, error: error.message };
   }
 
+  // Status log
+  await supabase.from("order_status_logs").insert({
+    order_id: orderId,
+    status: newStatus,
+    note: `סטטוס עודכן ל: ${getStatusLabelHe(newStatus)}`,
+  });
+
+  // Email notification to customer (if email exists)
+  const { data: orderForEmail } = await supabase
+    .from("orders")
+    .select("order_number, customer_name, customer_email")
+    .eq("id", orderId)
+    .single();
+
+  if (orderForEmail?.customer_email) {
+    const emailData = orderStatusUpdateEmail({
+      orderNumber: orderForEmail.order_number,
+      customerName: orderForEmail.customer_name,
+      newStatus,
+    });
+    sendEmail({ to: orderForEmail.customer_email, ...emailData });
+  }
+
   await logAction(supabase, userId, "update_status", "orders", orderId, {
     status: newStatus,
   });
@@ -216,16 +425,15 @@ export async function updateOrderStatus(
   return { success: true };
 }
 
-// ── Admin: Cancel Order (restores stock) ──
+// ── Admin: Cancel Order (releases reservations + restores confirmed stock) ──
 
 export async function cancelOrder(orderId: string): Promise<SimpleResult> {
   const { supabase, userId, error: authError } = await verifyAdmin();
   if (!supabase) return { success: false, error: authError };
 
-  // Check order exists and is not already cancelled
   const { data: order, error: fetchError } = await supabase
     .from("orders")
-    .select("id, status")
+    .select("id, status, payment_status")
     .eq("id", orderId)
     .single();
 
@@ -237,51 +445,55 @@ export async function cancelOrder(orderId: string): Promise<SimpleResult> {
     return { success: false, error: "ההזמנה כבר בוטלה" };
   }
 
-  // Get order items to restore stock
-  const { data: orderItems, error: itemsError } = await supabase
-    .from("order_items")
-    .select("product_id, quantity")
-    .eq("order_id", orderId);
+  // Release any active reservations
+  await releaseReservations(supabase, orderId);
 
-  if (itemsError) {
-    console.error("cancelOrder items fetch error:", itemsError);
-    return { success: false, error: "שגיאה בטעינת פריטי ההזמנה" };
-  }
+  // If payment was confirmed, restore the actual stock
+  if (order.payment_status === "paid") {
+    const { data: orderItems } = await supabase
+      .from("order_items")
+      .select("product_id, quantity")
+      .eq("order_id", orderId);
 
-  // Restore stock for each item
-  for (const item of orderItems ?? []) {
-    // Get current stock
-    const { data: product } = await supabase
-      .from("products")
-      .select("stock")
-      .eq("id", item.product_id)
-      .single();
-
-    if (product) {
-      await supabase
+    for (const item of orderItems ?? []) {
+      const { data: product } = await supabase
         .from("products")
-        .update({ stock: product.stock + item.quantity })
-        .eq("id", item.product_id);
-    }
+        .select("stock")
+        .eq("id", item.product_id)
+        .single();
 
-    await supabase.from("inventory_logs").insert({
-      product_id: item.product_id,
-      change: item.quantity,
-      reason: "cancel",
-      reference_id: orderId,
-    });
+      if (product) {
+        await supabase
+          .from("products")
+          .update({ stock: product.stock + item.quantity })
+          .eq("id", item.product_id);
+      }
+
+      await supabase.from("inventory_logs").insert({
+        product_id: item.product_id,
+        change: item.quantity,
+        reason: "cancel",
+        reference_id: orderId,
+      });
+    }
   }
 
-  // Update order status
   const { error: updateError } = await supabase
     .from("orders")
-    .update({ status: "cancelled" })
+    .update({ status: "cancelled", payment_status: "cancelled" })
     .eq("id", orderId);
 
   if (updateError) {
     console.error("cancelOrder status update error:", updateError);
     return { success: false, error: updateError.message };
   }
+
+  // Status log
+  await supabase.from("order_status_logs").insert({
+    order_id: orderId,
+    status: "cancelled",
+    note: "ביטול הזמנה",
+  });
 
   await logAction(supabase, userId, "cancel", "orders", orderId);
   revalidateOrders();
@@ -299,7 +511,6 @@ export async function adjustStock(
   const { supabase, userId, error: authError } = await verifyAdmin();
   if (!supabase) return { success: false, error: authError };
 
-  // Get current stock
   const { data: product, error: fetchError } = await supabase
     .from("products")
     .select("stock")
