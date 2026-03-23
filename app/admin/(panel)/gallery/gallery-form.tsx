@@ -2,12 +2,13 @@
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Loader2, Check, Upload, Trash2 } from "lucide-react";
+import { ArrowRight, Loader2, Check, Upload, Trash2, Image as ImageIcon } from "lucide-react";
 import Link from "next/link";
 import {
   createGalleryItem,
   updateGalleryItem,
 } from "@/lib/actions/gallery";
+import { MediaLibraryModal } from "@/app/admin/components/media-library-modal";
 import { uploadImage, replaceImage, deleteImage } from "@/lib/supabase/storage";
 import { getImageUrl } from "@/lib/utils/image";
 
@@ -30,12 +31,14 @@ function ImageField({
   onUpload,
   onDelete,
   uploading,
+  onLibraryClick,
 }: {
   label: string;
   path: string;
   onUpload: (file: File) => void;
   onDelete: () => void;
   uploading: boolean;
+  onLibraryClick?: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -67,24 +70,46 @@ function ImageField({
             >
               <Trash2 className="w-3 h-3 text-white" />
             </button>
+            {onLibraryClick && (
+              <button
+                type="button"
+                onClick={onLibraryClick}
+                className="p-1 bg-black/60 rounded hover:bg-brand-orange/80 transition-colors"
+                title="בחר מספריה"
+              >
+                <ImageIcon className="w-3 h-3 text-white" />
+              </button>
+            )}
           </div>
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          disabled={uploading}
-          className="w-40 h-28 border-2 border-dashed border-white/20 rounded-lg flex flex-col items-center justify-center gap-1 hover:border-brand-orange transition-colors disabled:opacity-50"
-        >
-          {uploading ? (
-            <Loader2 className="w-5 h-5 text-white/30 animate-spin" />
-          ) : (
-            <>
-              <Upload className="w-5 h-5 text-white/30" />
-              <span className="text-xs text-white/30">העלאה</span>
-            </>
+        <div className="flex flex-col items-center gap-2">
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            disabled={uploading}
+            className="w-40 h-28 border-2 border-dashed border-white/20 rounded-lg flex flex-col items-center justify-center gap-1 hover:border-brand-orange transition-colors disabled:opacity-50"
+          >
+            {uploading ? (
+              <Loader2 className="w-5 h-5 text-white/30 animate-spin" />
+            ) : (
+              <>
+                <Upload className="w-5 h-5 text-white/30" />
+                <span className="text-xs text-white/30">העלאה</span>
+              </>
+            )}
+          </button>
+          {onLibraryClick && (
+            <button
+              type="button"
+              onClick={onLibraryClick}
+              className="inline-flex items-center gap-1 text-xs text-white/40 hover:text-brand-orange transition-colors"
+            >
+              <ImageIcon className="w-3 h-3" />
+              בחר מספריה
+            </button>
           )}
-        </button>
+        </div>
       )}
       <input
         ref={inputRef}
@@ -115,6 +140,7 @@ export function GalleryForm({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
+  const [mediaField, setMediaField] = useState<"imagePath" | "beforeImagePath" | "afterImagePath" | null>(null);
 
   const [form, setForm] = useState<GalleryFormData>(
     initial ?? {
@@ -286,6 +312,7 @@ export function GalleryForm({
               onUpload={(file) => handleImageUpload("imagePath", file)}
               onDelete={() => handleImageDelete("imagePath")}
               uploading={uploading === "imagePath"}
+              onLibraryClick={() => setMediaField("imagePath")}
             />
           ) : (
             <div className="space-y-4">
@@ -298,6 +325,7 @@ export function GalleryForm({
                   }
                   onDelete={() => handleImageDelete("beforeImagePath")}
                   uploading={uploading === "beforeImagePath"}
+                  onLibraryClick={() => setMediaField("beforeImagePath")}
                 />
                 <ImageField
                   label='תמונת "אחרי" *'
@@ -307,6 +335,7 @@ export function GalleryForm({
                   }
                   onDelete={() => handleImageDelete("afterImagePath")}
                   uploading={uploading === "afterImagePath"}
+                  onLibraryClick={() => setMediaField("afterImagePath")}
                 />
               </div>
 
@@ -398,6 +427,13 @@ export function GalleryForm({
           {mode === "create" ? "צור פריט" : "שמור שינויים"}
         </button>
       </div>
+
+      <MediaLibraryModal
+        isOpen={!!mediaField}
+        onClose={() => setMediaField(null)}
+        onSelect={(path) => { if (mediaField) { update(mediaField, path); } setMediaField(null); }}
+        folder="gallery"
+      />
     </div>
   );
 }

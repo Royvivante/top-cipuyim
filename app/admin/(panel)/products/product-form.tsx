@@ -15,7 +15,9 @@ import {
   ChevronDown,
   ChevronRight,
   Minus,
+  Image as ImageIcon,
 } from "lucide-react";
+import { MediaLibraryModal } from "@/app/admin/components/media-library-modal";
 import { createProduct, updateProduct } from "@/lib/actions/products";
 import type { ProductInput } from "@/lib/validations";
 import { uploadImage, deleteImage } from "@/lib/supabase/storage";
@@ -123,6 +125,7 @@ export function ProductForm({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [mediaOpen, setMediaOpen] = useState(false);
   const [tagInput, setTagInput] = useState("");
 
   // ── Field updaters ──
@@ -505,22 +508,32 @@ export function ProductForm({
             </div>
           )}
 
-          <label className="inline-flex items-center gap-2 cursor-pointer bg-white/5 hover:bg-white/10 border border-dashed border-white/20 rounded-lg px-4 py-3 text-sm text-white/60 transition-colors">
-            {uploading ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Upload className="w-4 h-4" />
-            )}
-            {uploading ? "מעלה..." : "העלאת תמונות"}
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={handleImageUpload}
-              disabled={uploading}
-              className="hidden"
-            />
-          </label>
+          <div className="flex items-center gap-2">
+            <label className="inline-flex items-center gap-2 cursor-pointer bg-white/5 hover:bg-white/10 border border-dashed border-white/20 rounded-lg px-4 py-3 text-sm text-white/60 transition-colors">
+              {uploading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Upload className="w-4 h-4" />
+              )}
+              {uploading ? "מעלה..." : "העלאת תמונות"}
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleImageUpload}
+                disabled={uploading}
+                className="hidden"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => setMediaOpen(true)}
+              className="inline-flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-4 py-3 text-sm text-white/60 transition-colors"
+            >
+              <ImageIcon className="w-4 h-4" />
+              בחר מספריה
+            </button>
+          </div>
         </div>
       </FormSection>
 
@@ -642,6 +655,19 @@ export function ProductForm({
           </button>
         </div>
       </div>
+
+      <MediaLibraryModal
+        isOpen={mediaOpen}
+        onClose={() => setMediaOpen(false)}
+        onSelect={(path, alt) => {
+          setForm((prev) => ({
+            ...prev,
+            images: [...prev.images, { src: path, alt, sortOrder: prev.images.length }],
+          }));
+          setMediaOpen(false);
+        }}
+        folder="products"
+      />
     </div>
   );
 }

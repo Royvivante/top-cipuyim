@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   Save,
@@ -13,12 +13,14 @@ import {
   ArrowRight,
   ChevronDown,
   ChevronUp,
+  Image as ImageIcon,
 } from "lucide-react";
 import {
   saveSectionDraft,
   publishSection,
   discardDraft,
 } from "@/lib/actions/homepage";
+import { MediaLibraryModal } from "@/app/admin/components/media-library-modal";
 import { uploadImage, deleteImage, replaceImage } from "@/lib/supabase/storage";
 import { getImageUrl } from "@/lib/utils/image";
 import Link from "next/link";
@@ -66,6 +68,43 @@ export function SectionEditor({
   const [discarding, setDiscarding] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  const [autoSavedAt, setAutoSavedAt] = useState<Date | null>(null);
+  const contentRef = useRef(content);
+  const initialContentRef = useRef(JSON.stringify(editableContent));
+  const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Keep ref in sync
+  contentRef.current = content;
+
+  // Autosave every 30s if content changed
+  useEffect(() => {
+    autoSaveTimerRef.current = setInterval(async () => {
+      const currentJson = JSON.stringify(contentRef.current);
+      if (currentJson !== initialContentRef.current) {
+        const result = await saveSectionDraft(section.id, contentRef.current);
+        if (result.success) {
+          setAutoSavedAt(new Date());
+          initialContentRef.current = currentJson;
+        }
+      }
+    }, 30000);
+
+    return () => {
+      if (autoSaveTimerRef.current) clearInterval(autoSaveTimerRef.current);
+    };
+  }, [section.id]);
+
+  // beforeunload warning
+  useEffect(() => {
+    function handleBeforeUnload(e: BeforeUnloadEvent) {
+      const currentJson = JSON.stringify(contentRef.current);
+      if (currentJson !== initialContentRef.current) {
+        e.preventDefault();
+      }
+    }
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, []);
 
   function updateField(path: string, value: unknown) {
     setContent((prev) => setNestedValue({ ...prev }, path, value));
@@ -201,6 +240,11 @@ export function SectionEditor({
             <p className="flex items-center gap-1.5 text-sm text-green-400">
               <Check className="w-4 h-4" />
               נשמר בהצלחה
+            </p>
+          )}
+          {!error && !saved && autoSavedAt && (
+            <p className="text-[10px] text-white/30">
+              נשמר אוטומטית לפני {Math.round((Date.now() - autoSavedAt.getTime()) / 60000) || "<1"} דקות
             </p>
           )}
         </div>
@@ -1021,6 +1065,7 @@ function ImageField({
   onChangeAlt: (alt: string) => void;
 }) {
   const [uploading, setUploading] = useState(false);
+  const [mediaOpen, setMediaOpen] = useState(false);
 
   const handleUpload = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1091,26 +1136,51 @@ function ImageField({
                 <Trash2 className="w-3 h-3" />
                 הסר
               </button>
+              <button
+                type="button"
+                onClick={() => setMediaOpen(true)}
+                className="inline-flex items-center gap-1 text-xs text-white/50 hover:text-brand-orange transition-colors"
+              >
+                <ImageIcon className="w-3 h-3" />
+                ספריה
+              </button>
             </div>
           </div>
         </div>
       ) : (
-        <label className="flex items-center justify-center gap-2 cursor-pointer bg-white/5 hover:bg-white/10 border border-dashed border-white/20 rounded-lg px-4 py-6 text-sm text-white/40 transition-colors">
-          {uploading ? (
-            <Loader2 className="w-5 h-5 animate-spin" />
-          ) : (
-            <Upload className="w-5 h-5" />
-          )}
-          {uploading ? "מעלה..." : "העלאת תמונה"}
-          <input
-            type="file"
-            accept="image/*"
-            onChange={handleUpload}
-            disabled={uploading}
-            className="hidden"
-          />
-        </label>
+        <div className="space-y-2">
+          <label className="flex items-center justify-center gap-2 cursor-pointer bg-white/5 hover:bg-white/10 border border-dashed border-white/20 rounded-lg px-4 py-6 text-sm text-white/40 transition-colors">
+            {uploading ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : (
+              <Upload className="w-5 h-5" />
+            )}
+            {uploading ? "מעלה..." : "העלאת תמונה"}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleUpload}
+              disabled={uploading}
+              className="hidden"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => setMediaOpen(true)}
+            className="inline-flex items-center gap-1 text-xs text-white/50 hover:text-brand-orange transition-colors"
+          >
+            <ImageIcon className="w-3 h-3" />
+            בחר מספריה
+          </button>
+        </div>
       )}
+
+      <MediaLibraryModal
+        isOpen={mediaOpen}
+        onClose={() => setMediaOpen(false)}
+        onSelect={(path, alt) => { onChangePath(path); if (alt) onChangeAlt(alt); setMediaOpen(false); }}
+        folder={folder}
+      />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { getSupabase } from "@/lib/supabase/queries/helpers";
-import { ProductForm } from "../product-form";
+import { ProductWizard } from "../product-wizard";
 
 export const metadata = { title: "מוצר חדש" };
 
@@ -35,8 +35,7 @@ export default async function NewProductPage() {
         <p className="text-sm text-white/50">יצירת מוצר חדש בקטלוג</p>
       </div>
 
-      <ProductForm
-        mode="create"
+      <ProductWizard
         categories={categories}
         vehicleMakes={vehicleMakes}
         vehicleModels={vehicleModels}

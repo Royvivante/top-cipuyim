@@ -26,6 +26,7 @@ export interface PaymentSessionRequest {
   failureUrl: string;
   cancelUrl: string;
   metadata?: Record<string, string>;
+  captureMethod?: "automatic" | "manual";
 }
 
 export interface PaymentSessionResult {
@@ -50,4 +51,6 @@ export interface PaymentProvider {
   verifyWebhook(headers: Headers, body: string): Promise<boolean>;
   parseWebhook(headers: Headers, body: string): Promise<WebhookEvent>;
   getPaymentStatus?(sessionId: string): Promise<PaymentStatus>;
+  capturePayment?(paymentIntentId: string): Promise<{ success: boolean; error?: string }>;
+  cancelPayment?(paymentIntentId: string): Promise<{ success: boolean; error?: string }>;
 }

@@ -1,19 +1,28 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ShoppingCart, AlertTriangle, ArrowRight, Loader2, Lock } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { ShoppingCart, AlertTriangle, ArrowRight, Loader2, Lock, Tag, X } from "lucide-react";
 import { useCartStore } from "@/stores/cart-store";
 import { createOrder } from "@/lib/actions/orders";
+import { validateCoupon } from "@/lib/actions/coupons";
 import { trackPaymentRedirected } from "@/lib/analytics";
 
 export function CheckoutClient() {
   const items = useCartStore((s) => s.items);
   const totalPrice = useCartStore((s) => s.getTotalPrice());
+  const discountedTotal = useCartStore((s) => s.getDiscountedTotal());
   const totalItems = useCartStore((s) => s.getTotalItems());
   const clearCart = useCartStore((s) => s.clearCart);
   const hasHydrated = useCartStore((s) => s.hasHydrated);
+  const couponCode = useCartStore((s) => s.couponCode);
+  const discountAmount = useCartStore((s) => s.discountAmount);
+  const applyCoupon = useCartStore((s) => s.applyCoupon);
+  const removeCoupon = useCartStore((s) => s.removeCoupon);
+
+  const searchParams = useSearchParams();
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<{ message: string; outOfStockItems?: string[] } | null>(null);
@@ -21,6 +30,16 @@ export function CheckoutClient() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [notes, setNotes] = useState("");
+
+  // Coupon input state
+  const [couponInput, setCouponInput] = useState("");
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponError, setCouponError] = useState<string | null>(null);
+
+  // UTM params
+  const [utmSource] = useState(() => searchParams.get("utm_source") ?? "");
+  const [utmMedium] = useState(() => searchParams.get("utm_medium") ?? "");
+  const [utmCampaign] = useState(() => searchParams.get("utm_campaign") ?? "");
 
   // Anti-duplicate: prevent double-submit
   const submittedRef = useRef(false);
@@ -49,6 +68,25 @@ export function CheckoutClient() {
     );
   }
 
+  async function handleApplyCoupon() {
+    const code = couponInput.trim();
+    if (!code) return;
+
+    setCouponLoading(true);
+    setCouponError(null);
+
+    const result = await validateCoupon(code, totalPrice);
+
+    if (result.valid) {
+      applyCoupon(code, result.discountAmount);
+      setCouponInput("");
+    } else {
+      setCouponError(result.error);
+    }
+
+    setCouponLoading(false);
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
@@ -66,11 +104,16 @@ export function CheckoutClient() {
 
     const result = await createOrder(
       { customerName: name, customerPhone: phone, customerNotes: notes, customerEmail: email },
-      cartItems
+      cartItems,
+      couponCode || undefined,
+      discountAmount || undefined,
+      utmSource || undefined,
+      utmMedium || undefined,
+      utmCampaign || undefined
     );
 
     if (result.success) {
-      trackPaymentRedirected(result.orderNumber, totalPrice);
+      trackPaymentRedirected(result.orderNumber, discountedTotal);
       clearCart();
       // Full redirect to payment page
       window.location.href = result.redirectUrl;
@@ -264,11 +307,73 @@ export function CheckoutClient() {
               })}
             </ul>
 
-            <div className="border-t border-surface-line pt-4 flex items-center justify-between">
-              <span className="text-sm text-text-secondary">סה״כ</span>
-              <span className="tabular-nums-ltr text-xl font-black text-brand-white">
-                ₪{totalPrice.toLocaleString()}
-              </span>
+            {/* Coupon input */}
+            <div className="border-t border-surface-line pt-4 space-y-3">
+              {couponCode ? (
+                <div className="flex items-center justify-between bg-green-500/10 border border-green-500/20 rounded-lg px-3 py-2">
+                  <div className="flex items-center gap-2 text-sm text-green-400">
+                    <Tag className="w-4 h-4" />
+                    <span>קופון: <span className="font-bold">{couponCode}</span></span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={removeCoupon}
+                    className="text-green-400/60 hover:text-red-400 transition-colors"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              ) : (
+                <div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value)}
+                      placeholder="קוד קופון"
+                      dir="ltr"
+                      className="flex-1 bg-surface-dark border border-surface-line rounded-lg px-3 py-2 text-sm text-brand-white placeholder:text-text-secondary/50 focus:outline-none focus:border-brand-orange transition-colors font-accent"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleApplyCoupon}
+                      disabled={couponLoading || !couponInput.trim()}
+                      className="bg-brand-orange/10 hover:bg-brand-orange/20 text-brand-orange text-sm font-semibold px-4 py-2 rounded-lg transition-colors disabled:opacity-40"
+                    >
+                      {couponLoading ? "..." : "החל"}
+                    </button>
+                  </div>
+                  {couponError && (
+                    <p className="text-xs text-status-error mt-1">{couponError}</p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Totals */}
+            <div className="border-t border-surface-line pt-4 space-y-2">
+              {couponCode && discountAmount > 0 && (
+                <>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-text-secondary">סכום ביניים</span>
+                    <span className="tabular-nums-ltr text-sm text-text-secondary">
+                      ₪{totalPrice.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-green-400">
+                    <span className="text-sm">הנחה ({couponCode})</span>
+                    <span className="tabular-nums-ltr text-sm font-bold">
+                      -₪{discountAmount.toLocaleString()}
+                    </span>
+                  </div>
+                </>
+              )}
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-text-secondary">סה״כ</span>
+                <span className="tabular-nums-ltr text-xl font-black text-brand-white">
+                  ₪{discountedTotal.toLocaleString()}
+                </span>
+              </div>
             </div>
           </div>
         </div>

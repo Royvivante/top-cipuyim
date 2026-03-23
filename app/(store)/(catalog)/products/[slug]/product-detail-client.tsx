@@ -17,9 +17,10 @@ import type { Product } from "@/types/product";
 interface Props {
   product: Product;
   relatedProducts: Product[];
+  upsellProducts?: Product[];
 }
 
-export function ProductDetailClient({ product, relatedProducts }: Props) {
+export function ProductDetailClient({ product, relatedProducts, upsellProducts = [] }: Props) {
   const addItem = useCartStore((s) => s.addItem);
   const vehicleLabel = useVehicleStore((s) => s.displayLabel());
   const hasVehicle = useVehicleStore((s) => s.isComplete());
@@ -296,6 +297,18 @@ export function ProductDetailClient({ product, relatedProducts }: Props) {
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Upsell products */}
+      {upsellProducts.length > 0 && (
+        <div className="mb-16">
+          <h2 className="text-h3 text-brand-white mb-6">אולי יעניין אותך גם</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
+            {upsellProducts.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
           </div>
         </div>
       )}

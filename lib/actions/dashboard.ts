@@ -12,6 +12,10 @@ export interface DashboardMetrics {
   revenueByDay: { date: string; revenue: number; orderCount: number }[];
   pendingOrders: number;
   abandonedOrders: number;
+  authorizedOrders: number;
+  repeatCustomerRate: number;
+  averageLTV: number;
+  revenueBySource: { source: string; revenue: number; orderCount: number }[];
 }
 
 export async function getDashboardMetrics(
@@ -55,6 +59,42 @@ export async function getDashboardMetrics(
     .select("id", { count: "exact", head: true })
     .not("abandoned_at", "is", null)
     .neq("status", "cancelled");
+
+  const { count: authorizedCount } = await supabase
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("payment_status", "authorized");
+
+  // Customer metrics (from customers table)
+  const { data: customerStats } = await supabase
+    .from("customers")
+    .select("order_count, total_spent");
+
+  const totalCustomers = customerStats?.length ?? 0;
+  const repeatCustomers = (customerStats ?? []).filter((c) => (c.order_count ?? 0) >= 2).length;
+  const repeatCustomerRate = totalCustomers > 0 ? (repeatCustomers / totalCustomers) * 100 : 0;
+  const totalCustomerSpent = (customerStats ?? []).reduce((sum, c) => sum + Number(c.total_spent ?? 0), 0);
+  const averageLTV = totalCustomers > 0 ? totalCustomerSpent / totalCustomers : 0;
+
+  // Revenue by UTM source
+  const { data: utmOrders } = await supabase
+    .from("orders")
+    .select("utm_source, total")
+    .eq("payment_status", "paid")
+    .not("utm_source", "is", null)
+    .gte("paid_at", periodStart.toISOString());
+
+  const sourceMap = new Map<string, { revenue: number; orderCount: number }>();
+  for (const o of utmOrders ?? []) {
+    const source = o.utm_source ?? "unknown";
+    const existing = sourceMap.get(source) ?? { revenue: 0, orderCount: 0 };
+    existing.revenue += o.total ?? 0;
+    existing.orderCount += 1;
+    sourceMap.set(source, existing);
+  }
+  const revenueBySource = Array.from(sourceMap.entries())
+    .map(([source, data]) => ({ source, ...data }))
+    .sort((a, b) => b.revenue - a.revenue);
 
   const paid = paidOrders ?? [];
   const all = allOrders ?? [];
@@ -146,5 +186,9 @@ export async function getDashboardMetrics(
     revenueByDay,
     pendingOrders: pendingCount ?? 0,
     abandonedOrders: abandonedCount ?? 0,
+    authorizedOrders: authorizedCount ?? 0,
+    repeatCustomerRate,
+    averageLTV,
+    revenueBySource,
   };
 }

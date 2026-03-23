@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { getSupabase, getImageUrl } from "./helpers";
 import type { Product, ProductImage } from "@/types/product";
 import type { VehicleMatch } from "@/types/vehicle";
@@ -90,7 +91,7 @@ function mapProduct(row: ProductRow): Product {
 
 // ── Query functions ──
 
-export async function getProducts(): Promise<Product[]> {
+async function _getProducts(): Promise<Product[]> {
   const supabase = await getSupabase();
   const { data, error } = await supabase
     .from("products")
@@ -106,9 +107,12 @@ export async function getProducts(): Promise<Product[]> {
   return (data as unknown as ProductRow[]).map(mapProduct);
 }
 
-export async function getProductBySlug(
-  slug: string
-): Promise<Product | undefined> {
+export const getProducts = unstable_cache(_getProducts, ["products-all"], {
+  revalidate: 60,
+  tags: ["products"],
+});
+
+async function _getProductBySlug(slug: string): Promise<Product | undefined> {
   const supabase = await getSupabase();
   const { data, error } = await supabase
     .from("products")
@@ -125,6 +129,12 @@ export async function getProductBySlug(
 
   return mapProduct(data as unknown as ProductRow);
 }
+
+export const getProductBySlug = unstable_cache(
+  _getProductBySlug,
+  ["product-by-slug"],
+  { revalidate: 60, tags: ["products"] }
+);
 
 export async function getProductById(
   id: string
@@ -164,7 +174,7 @@ export async function getProductsByCategory(
   return (data as unknown as ProductRow[]).map(mapProduct);
 }
 
-export async function getBestSellers(): Promise<Product[]> {
+async function _getBestSellers(): Promise<Product[]> {
   const supabase = await getSupabase();
   const { data, error } = await supabase
     .from("products")
@@ -179,6 +189,11 @@ export async function getBestSellers(): Promise<Product[]> {
 
   return (data as unknown as ProductRow[]).map(mapProduct);
 }
+
+export const getBestSellers = unstable_cache(_getBestSellers, ["products-best-sellers"], {
+  revalidate: 60,
+  tags: ["products"],
+});
 
 export async function getNewProducts(): Promise<Product[]> {
   const supabase = await getSupabase();
