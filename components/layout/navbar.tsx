@@ -20,7 +20,7 @@ export interface NavbarProps {
 const INFO_LINKS = [
   { label: "אודות", href: "/about" },
   { label: "שירותים", href: "/services" },
-  { label: "פורטפוליו", href: "/gallery" },
+  { label: "תיק העבודות שלנו", href: "/gallery" },
   { label: "צור קשר", href: "/contact" },
   { label: "שאלות נפוצות", href: "/faq" },
 ];
@@ -124,7 +124,7 @@ export function Navbar({ categories, siteNameHe }: NavbarProps) {
                 : "text-text-secondary hover:text-brand-orange"
             )}
           >
-            פורטפוליו
+            תיק העבודות שלנו
           </Link>
         </nav>
 
