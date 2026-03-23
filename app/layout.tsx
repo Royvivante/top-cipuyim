@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Heebo, Inter } from "next/font/google";
+import { TrackingScripts } from "@/components/tracking-scripts";
 import "./globals.css";
 
 const heebo = Heebo({
@@ -66,6 +67,7 @@ export default function RootLayout({
   return (
     <html lang="he" dir="rtl" className={`${heebo.variable} ${inter.variable}`}>
       <body className="bg-brand-black text-text-primary font-body antialiased">
+        <TrackingScripts />
         {children}
       </body>
     </html>

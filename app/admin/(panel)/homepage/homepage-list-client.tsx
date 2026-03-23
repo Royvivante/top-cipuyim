@@ -10,11 +10,13 @@ import {
   ChevronUp,
   ChevronDown,
   Loader2,
+  Copy,
 } from "lucide-react";
 import {
   toggleSectionVisibility,
   toggleSectionPublished,
   moveSectionOrder,
+  duplicateSection,
 } from "@/lib/actions/homepage";
 import { useRouter } from "next/navigation";
 
@@ -72,6 +74,15 @@ export function HomepageListClient({
     setLoadingId(id);
     setLoadingAction("move");
     await moveSectionOrder(id, direction);
+    router.refresh();
+    setLoadingId(null);
+    setLoadingAction(null);
+  }
+
+  async function handleDuplicate(id: string) {
+    setLoadingId(id);
+    setLoadingAction("duplicate");
+    await duplicateSection(id);
     router.refresh();
     setLoadingId(null);
     setLoadingAction(null);
@@ -169,6 +180,20 @@ export function HomepageListClient({
                     <Eye className="w-4 h-4 text-green-400" />
                   ) : (
                     <EyeOff className="w-4 h-4 text-white/30" />
+                  )}
+                </button>
+
+                {/* Duplicate */}
+                <button
+                  onClick={() => handleDuplicate(section.id)}
+                  disabled={isLoading}
+                  className="p-1.5 rounded hover:bg-white/10 transition-colors disabled:opacity-50"
+                  title="שכפל"
+                >
+                  {isLoading && loadingAction === "duplicate" ? (
+                    <Loader2 className="w-4 h-4 text-white/30 animate-spin" />
+                  ) : (
+                    <Copy className="w-4 h-4 text-white/30 hover:text-white/60" />
                   )}
                 </button>
 

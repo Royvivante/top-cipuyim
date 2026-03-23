@@ -70,6 +70,14 @@ export class MockPaymentProvider implements PaymentProvider {
     };
   }
 
+  async capturePayment(_paymentIntentId: string): Promise<{ success: boolean }> {
+    return { success: true };
+  }
+
+  async cancelPayment(_paymentIntentId: string): Promise<{ success: boolean }> {
+    return { success: true };
+  }
+
   async getPaymentStatus(sessionId: string): Promise<PaymentStatus> {
     return sessions.has(sessionId) ? "pending" : "failed";
   }

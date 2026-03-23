@@ -15,6 +15,8 @@ import {
   HelpCircle,
   FileText,
   Eye,
+  Repeat,
+  Users,
 } from "lucide-react";
 import type { DashboardMetrics } from "@/lib/actions/dashboard";
 
@@ -71,9 +73,19 @@ export function DashboardClient({ metrics7d, metrics30d, contentCards }: Props) 
       icon: Target,
     },
     {
-      label: "ממתינות / נטושות",
-      value: `${metrics.pendingOrders} / ${metrics.abandonedOrders}`,
+      label: "ממתינות / נטושות / מורשות",
+      value: `${metrics.pendingOrders} / ${metrics.abandonedOrders} / ${metrics.authorizedOrders}`,
       icon: Clock,
+    },
+    {
+      label: "לקוחות חוזרים",
+      value: `${metrics.repeatCustomerRate.toFixed(1)}%`,
+      icon: Repeat,
+    },
+    {
+      label: "LTV ממוצע",
+      value: `₪${Math.round(metrics.averageLTV).toLocaleString()}`,
+      icon: Users,
     },
   ];
 
@@ -112,7 +124,7 @@ export function DashboardClient({ metrics7d, metrics30d, contentCards }: Props) 
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-4">
         {kpiCards.map((card) => (
           <div
             key={card.label}
@@ -210,6 +222,35 @@ export function DashboardClient({ metrics7d, metrics30d, contentCards }: Props) 
                     <td className="py-2.5 px-3 text-white font-bold tabular-nums-ltr">
                       ₪{product.revenue.toLocaleString()}
                     </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Revenue by UTM Source */}
+      {metrics.revenueBySource.length > 0 && (
+        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-5">
+          <h3 className="text-sm font-semibold text-white/60 mb-4">
+            הכנסות לפי מקור תנועה
+          </h3>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-white/10">
+                  <th className="text-right py-2 px-3 text-white/50 font-medium">מקור</th>
+                  <th className="text-right py-2 px-3 text-white/50 font-medium">הזמנות</th>
+                  <th className="text-right py-2 px-3 text-white/50 font-medium">הכנסות</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {metrics.revenueBySource.map((row) => (
+                  <tr key={row.source}>
+                    <td className="py-2.5 px-3 text-white font-accent text-ltr">{row.source}</td>
+                    <td className="py-2.5 px-3 text-white/70 font-accent text-ltr">{row.orderCount}</td>
+                    <td className="py-2.5 px-3 text-white font-bold tabular-nums-ltr">₪{row.revenue.toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>

@@ -10,6 +10,7 @@ import {
   Trash2,
   Image as ImageIcon,
 } from "lucide-react";
+import { MediaLibraryModal } from "@/app/admin/components/media-library-modal";
 import { createCategory, updateCategory } from "@/lib/actions/categories";
 import type { CategoryInput } from "@/lib/validations";
 import { uploadImage, deleteImage, replaceImage } from "@/lib/supabase/storage";
@@ -56,6 +57,7 @@ export function CategoryForm({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [mediaOpen, setMediaOpen] = useState(false);
 
   function set<K extends keyof CategoryFormData>(
     key: K,
@@ -241,24 +243,42 @@ export function CategoryForm({
                   <Trash2 className="w-3 h-3" />
                   הסר תמונה
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setMediaOpen(true)}
+                  className="inline-flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-3 py-2 text-xs text-white/60 transition-colors"
+                >
+                  <ImageIcon className="w-3 h-3" />
+                  בחר מספריה
+                </button>
               </div>
             </div>
           ) : (
-            <label className="flex flex-col items-center justify-center gap-2 cursor-pointer bg-white/5 hover:bg-white/10 border border-dashed border-white/20 rounded-lg px-4 py-8 text-sm text-white/40 transition-colors">
-              {uploading ? (
-                <Loader2 className="w-6 h-6 animate-spin" />
-              ) : (
-                <ImageIcon className="w-6 h-6" />
-              )}
-              {uploading ? "מעלה..." : "לחצו להעלאת תמונה"}
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleImageUpload}
-                disabled={uploading}
-                className="hidden"
-              />
-            </label>
+            <>
+              <label className="flex flex-col items-center justify-center gap-2 cursor-pointer bg-white/5 hover:bg-white/10 border border-dashed border-white/20 rounded-lg px-4 py-8 text-sm text-white/40 transition-colors">
+                {uploading ? (
+                  <Loader2 className="w-6 h-6 animate-spin" />
+                ) : (
+                  <ImageIcon className="w-6 h-6" />
+                )}
+                {uploading ? "מעלה..." : "לחצו להעלאת תמונה"}
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  disabled={uploading}
+                  className="hidden"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => setMediaOpen(true)}
+                className="inline-flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-3 py-2 text-xs text-white/60 transition-colors"
+              >
+                <ImageIcon className="w-3 h-3" />
+                בחר מספריה
+              </button>
+            </>
           )}
         </div>
       </FormSection>
@@ -323,6 +343,13 @@ export function CategoryForm({
           </button>
         </div>
       </div>
+
+      <MediaLibraryModal
+        isOpen={mediaOpen}
+        onClose={() => setMediaOpen(false)}
+        onSelect={(path) => { set("imagePath", path); setMediaOpen(false); }}
+        folder="categories"
+      />
     </div>
   );
 }

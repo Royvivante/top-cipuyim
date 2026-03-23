@@ -19,7 +19,7 @@ export class StripePaymentProvider implements PaymentProvider {
   async createSession(req: PaymentSessionRequest): Promise<PaymentSessionResult> {
     const stripe = getStripeClient();
 
-    const session = await stripe.checkout.sessions.create({
+    const sessionParams: Stripe.Checkout.SessionCreateParams = {
       mode: "payment",
       payment_method_types: ["card"],
       currency: req.currency.toLowerCase(),
@@ -45,7 +45,14 @@ export class StripePaymentProvider implements PaymentProvider {
       success_url: req.successUrl,
       cancel_url: req.cancelUrl,
       expires_at: Math.floor(Date.now() / 1000) + 1800, // 30 minutes from now
-    });
+    };
+
+    // Manual capture mode: authorize only, don't charge yet
+    if (req.captureMethod === "manual") {
+      sessionParams.payment_intent_data = { capture_method: "manual" };
+    }
+
+    const session = await stripe.checkout.sessions.create(sessionParams);
 
     return {
       sessionId: session.id,
@@ -103,6 +110,28 @@ export class StripePaymentProvider implements PaymentProvider {
         customer_email: session.customer_email,
       },
     };
+  }
+
+  async capturePayment(paymentIntentId: string): Promise<{ success: boolean; error?: string }> {
+    const stripe = getStripeClient();
+    try {
+      await stripe.paymentIntents.capture(paymentIntentId);
+      return { success: true };
+    } catch (err) {
+      console.error("Stripe capturePayment error:", err);
+      return { success: false, error: (err as Error).message };
+    }
+  }
+
+  async cancelPayment(paymentIntentId: string): Promise<{ success: boolean; error?: string }> {
+    const stripe = getStripeClient();
+    try {
+      await stripe.paymentIntents.cancel(paymentIntentId);
+      return { success: true };
+    } catch (err) {
+      console.error("Stripe cancelPayment error:", err);
+      return { success: false, error: (err as Error).message };
+    }
   }
 
   async getPaymentStatus(sessionId: string): Promise<PaymentStatus> {

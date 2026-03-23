@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   // 4. Find order by payment_session_id
   const { data: order, error: orderError } = await supabase
     .from("orders")
-    .select("id, status, payment_status")
+    .select("id, status, payment_status, payment_mode")
     .eq("payment_session_id", event.sessionId)
     .single();
 
@@ -67,24 +67,45 @@ export async function POST(request: Request) {
 
   // 7. Process based on status
   if (event.status === "paid") {
-    await confirmReservations(supabase, order.id);
-    await supabase
-      .from("orders")
-      .update({
-        payment_status: "paid",
+    const isManualCapture = order.payment_mode === "manual_capture";
+
+    if (isManualCapture) {
+      // Manual capture: authorize only — don't confirm reservations yet
+      await supabase
+        .from("orders")
+        .update({
+          payment_status: "authorized",
+          status: "confirmed",
+          stripe_payment_intent_id: event.providerTxId || null,
+        })
+        .eq("id", order.id);
+
+      await supabase.from("order_status_logs").insert({
+        order_id: order.id,
         status: "confirmed",
-        paid_at: new Date().toISOString(),
-      })
-      .eq("id", order.id);
+        note: "כרטיס אושר — ממתין לחיוב ידני",
+      });
+    } else {
+      // Auto capture: standard flow
+      await confirmReservations(supabase, order.id);
+      await supabase
+        .from("orders")
+        .update({
+          payment_status: "paid",
+          status: "confirmed",
+          paid_at: new Date().toISOString(),
+          stripe_payment_intent_id: event.providerTxId || null,
+        })
+        .eq("id", order.id);
 
-    // Status log
-    await supabase.from("order_status_logs").insert({
-      order_id: order.id,
-      status: "confirmed",
-      note: "תשלום אושר",
-    });
+      await supabase.from("order_status_logs").insert({
+        order_id: order.id,
+        status: "confirmed",
+        note: "תשלום אושר",
+      });
+    }
 
-    // Fetch full order + items for emails
+    // Fetch full order + items for emails + CRM
     const { data: fullOrder } = await supabase
       .from("orders")
       .select("order_number, customer_name, customer_phone, customer_email, total")
@@ -96,35 +117,45 @@ export async function POST(request: Request) {
       .select("product_name, quantity, price, line_total")
       .eq("order_id", order.id);
 
-    if (fullOrder && orderItems) {
-      const emailItems = orderItems.map((i) => ({
-        name: i.product_name,
-        quantity: i.quantity,
-        price: i.price,
-        lineTotal: i.line_total,
-      }));
+    if (fullOrder) {
+      // CRM auto-population
+      await supabase.rpc("upsert_customer", {
+        p_phone: fullOrder.customer_phone,
+        p_name: fullOrder.customer_name,
+        p_email: fullOrder.customer_email || "",
+        p_order_total: fullOrder.total,
+      });
 
-      // Customer confirmation email (if email provided)
-      if (fullOrder.customer_email) {
-        const confirmation = orderConfirmationEmail({
+      if (orderItems) {
+        const emailItems = orderItems.map((i) => ({
+          name: i.product_name,
+          quantity: i.quantity,
+          price: i.price,
+          lineTotal: i.line_total,
+        }));
+
+        // Customer confirmation email (if email provided)
+        if (fullOrder.customer_email) {
+          const confirmation = orderConfirmationEmail({
+            orderNumber: fullOrder.order_number,
+            customerName: fullOrder.customer_name,
+            items: emailItems,
+            total: fullOrder.total,
+          });
+          sendEmail({ to: fullOrder.customer_email, ...confirmation });
+        }
+
+        // Admin notification email
+        const adminNotif = newOrderAdminEmail({
           orderNumber: fullOrder.order_number,
           customerName: fullOrder.customer_name,
+          customerPhone: fullOrder.customer_phone,
+          customerEmail: fullOrder.customer_email,
           items: emailItems,
           total: fullOrder.total,
         });
-        sendEmail({ to: fullOrder.customer_email, ...confirmation });
+        sendAdminEmail(adminNotif.subject, adminNotif.html);
       }
-
-      // Admin notification email
-      const adminNotif = newOrderAdminEmail({
-        orderNumber: fullOrder.order_number,
-        customerName: fullOrder.customer_name,
-        customerPhone: fullOrder.customer_phone,
-        customerEmail: fullOrder.customer_email,
-        items: emailItems,
-        total: fullOrder.total,
-      });
-      sendAdminEmail(adminNotif.subject, adminNotif.html);
     }
   } else if (event.status === "failed" || event.status === "cancelled") {
     await releaseReservations(supabase, order.id);

@@ -36,6 +36,8 @@ const MOBILE_NAV = [
   { label: "ביקורות", href: "/admin/reviews", icon: MessageSquare },
   { label: "שאלות נפוצות", href: "/admin/faqs", icon: HelpCircle },
   { label: "הגדרות", href: "/admin/settings", icon: Settings },
+  { label: "ספריית מדיה", href: "/admin/media", icon: ImageIcon },
+  { label: "יומן פעילות", href: "/admin/activity", icon: LayoutDashboard },
 ];
 
 const PAGE_TITLES: Record<string, string> = {
@@ -50,6 +52,11 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin/reviews": "ביקורות",
   "/admin/faqs": "שאלות נפוצות",
   "/admin/settings": "הגדרות",
+  "/admin/media": "ספריית מדיה",
+  "/admin/activity": "יומן פעילות",
+  "/admin/orders": "הזמנות",
+  "/admin/coupons": "קופונים",
+  "/admin/customers": "לקוחות",
 };
 
 export function AdminTopbar() {

@@ -186,6 +186,58 @@ export async function reorderSections(
   return { success: true };
 }
 
+// ── Duplicate Section ──
+
+export async function duplicateSection(id: string): Promise<SimpleResult> {
+  const { supabase, userId, error: authError } = await verifyAdmin();
+  if (!supabase) return { success: false, error: authError };
+
+  const { data: section, error: fetchError } = await supabase
+    .from("homepage_sections")
+    .select("*")
+    .eq("id", id)
+    .single();
+
+  if (fetchError || !section) {
+    console.error("duplicateSection fetch error:", fetchError);
+    return { success: false, error: "סקשן לא נמצא" };
+  }
+
+  // Get max sort_order
+  const { data: allSections } = await supabase
+    .from("homepage_sections")
+    .select("sort_order")
+    .order("sort_order", { ascending: false })
+    .limit(1);
+
+  const maxOrder = allSections?.[0]?.sort_order ?? 0;
+  const newKey = `${section.key}_copy_${Date.now()}`;
+
+  const { error } = await supabase.from("homepage_sections").insert({
+    key: newKey,
+    title: `${section.title} (עותק)`,
+    content: section.content,
+    draft_content: null,
+    is_published: false,
+    is_visible: false,
+    sort_order: maxOrder + 1,
+    duplicated_from: id,
+  });
+
+  if (error) {
+    console.error("duplicateSection error:", error);
+    return { success: false, error: error.message };
+  }
+
+  await logAction(supabase, userId, "create", "homepage_sections", null, {
+    action: "duplicate",
+    source_id: id,
+    new_key: newKey,
+  });
+  revalidateHomepage();
+  return { success: true };
+}
+
 // ── Move Section (single up/down) ──
 
 export async function moveSectionOrder(

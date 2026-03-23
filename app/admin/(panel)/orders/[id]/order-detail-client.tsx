@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, AlertTriangle, CheckCircle, CreditCard, Clock, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { updateOrderStatus, cancelOrder } from "@/lib/actions/orders";
+import { updateOrderStatus, cancelOrder, captureOrderPayment, cancelOrderAuthorization } from "@/lib/actions/orders";
 import { useRouter } from "next/navigation";
 
 interface Order {
@@ -109,6 +109,8 @@ export function OrderDetailClient({
   const [selectedStatus, setSelectedStatus] = useState(order.status);
   const [saving, setSaving] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [capturing, setCapturing] = useState(false);
+  const [cancellingAuth, setCancellingAuth] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   async function handleStatusUpdate() {
@@ -143,7 +145,40 @@ export function OrderDetailClient({
     }
   }
 
+  async function handleCapture() {
+    if (!confirm("האם לחייב את הלקוח? פעולה זו תגבה את הסכום מהכרטיס.")) return;
+    setCapturing(true);
+    setMessage(null);
+
+    const result = await captureOrderPayment(order.id);
+    setCapturing(false);
+
+    if (result.success) {
+      setMessage({ type: "success", text: "החיוב בוצע בהצלחה" });
+      router.refresh();
+    } else {
+      setMessage({ type: "error", text: result.error ?? "שגיאה בחיוב" });
+    }
+  }
+
+  async function handleCancelAuth() {
+    if (!confirm("האם לבטל את ההרשאה? הכסף ישוחרר ללקוח והמלאי ישוחזר.")) return;
+    setCancellingAuth(true);
+    setMessage(null);
+
+    const result = await cancelOrderAuthorization(order.id);
+    setCancellingAuth(false);
+
+    if (result.success) {
+      setMessage({ type: "success", text: "ההרשאה בוטלה — הכסף שוחרר" });
+      router.refresh();
+    } else {
+      setMessage({ type: "error", text: result.error ?? "שגיאה בביטול ההרשאה" });
+    }
+  }
+
   const isCancelled = order.status === "cancelled";
+  const isAuthorized = order.payment_status === "authorized";
   const paymentCfg = PAYMENT_STATUS_CONFIG[order.payment_status] ?? { label: order.payment_status, color: "bg-white/5 text-white/60" };
 
   return (
@@ -327,6 +362,34 @@ export function OrderDetailClient({
           <div>
             <span className="text-xs text-white/40">מזהה סשן</span>
             <p className="text-white/60 text-xs mt-1 font-accent text-ltr break-all">{order.payment_session_id}</p>
+          </div>
+        )}
+
+        {/* Authorize-only actions */}
+        {isAuthorized && (
+          <div className="border-t border-white/10 pt-4 space-y-3">
+            <div className="flex items-center gap-2 text-sm text-yellow-400">
+              <AlertTriangle className="w-4 h-4" />
+              <span className="font-medium">ממתין לאישור חיוב</span>
+            </div>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={handleCapture}
+                disabled={capturing}
+                className="flex-1 bg-green-500/10 hover:bg-green-500/20 border border-green-500/20 text-green-400 text-sm font-semibold py-2 rounded-lg transition-all disabled:opacity-40"
+              >
+                {capturing ? "מחייב..." : "אשר חיוב"}
+              </button>
+              <button
+                type="button"
+                onClick={handleCancelAuth}
+                disabled={cancellingAuth}
+                className="flex-1 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 text-sm font-semibold py-2 rounded-lg transition-all disabled:opacity-40"
+              >
+                {cancellingAuth ? "מבטל..." : "בטל אישור"}
+              </button>
+            </div>
           </div>
         )}
       </div>
