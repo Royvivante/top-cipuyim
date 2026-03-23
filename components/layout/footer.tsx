@@ -3,20 +3,7 @@ import Image from "next/image";
 import { Phone, Mail, MapPin, Clock } from "lucide-react";
 import { getSiteSettings } from "@/lib/supabase/queries/settings";
 import { getCategories } from "@/lib/supabase/queries/categories";
-
-const INFO_LINKS = [
-  { label: "אודות", href: "/about" },
-  { label: "שירותים", href: "/services" },
-  { label: "גלריה", href: "/gallery" },
-  { label: "צור קשר", href: "/contact" },
-  { label: "שאלות נפוצות", href: "/faq" },
-];
-
-const LEGAL_LINKS = [
-  { label: "מדיניות משלוחים", href: "/shipping" },
-  { label: "מדיניות החזרות", href: "/returns" },
-  { label: "מדיניות פרטיות", href: "/privacy" },
-];
+import type { NavLink } from "@/lib/supabase/queries/navigation";
 
 function FacebookIcon() {
   return (
@@ -53,7 +40,13 @@ function YoutubeIcon() {
   );
 }
 
-export async function Footer() {
+export async function Footer({
+  infoLinks,
+  legalLinks,
+}: {
+  infoLinks: NavLink[];
+  legalLinks: NavLink[];
+}) {
   const results = await Promise.allSettled([
     getSiteSettings(),
     getCategories(),
@@ -135,26 +128,38 @@ export async function Footer() {
               מידע
             </h3>
             <ul className="space-y-2.5">
-              {INFO_LINKS.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="text-sm text-text-secondary hover:text-brand-orange transition-colors duration-150"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-              {LEGAL_LINKS.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="text-sm text-text-secondary hover:text-brand-orange transition-colors duration-150"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
+              {infoLinks.map((link) => {
+                const Tag = link.isExternal ? "a" : Link;
+                const extraProps = link.isExternal
+                  ? { href: link.href, target: link.target, rel: "noopener noreferrer" }
+                  : { href: link.href };
+                return (
+                  <li key={link.href}>
+                    <Tag
+                      {...extraProps}
+                      className="text-sm text-text-secondary hover:text-brand-orange transition-colors duration-150"
+                    >
+                      {link.label}
+                    </Tag>
+                  </li>
+                );
+              })}
+              {legalLinks.map((link) => {
+                const Tag = link.isExternal ? "a" : Link;
+                const extraProps = link.isExternal
+                  ? { href: link.href, target: link.target, rel: "noopener noreferrer" }
+                  : { href: link.href };
+                return (
+                  <li key={link.href}>
+                    <Tag
+                      {...extraProps}
+                      className="text-sm text-text-secondary hover:text-brand-orange transition-colors duration-150"
+                    >
+                      {link.label}
+                    </Tag>
+                  </li>
+                );
+              })}
             </ul>
           </div>
 

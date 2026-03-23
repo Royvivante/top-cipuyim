@@ -23,9 +23,11 @@ import {
 } from "@/lib/actions/navigation";
 import { useRouter } from "next/navigation";
 
+type GroupKey = "header" | "info" | "legal";
+
 interface AdminNavLink {
   id: string;
-  groupKey: "info" | "legal";
+  groupKey: GroupKey;
   label: string;
   href: string;
   isExternal: boolean;
@@ -41,6 +43,7 @@ interface EditingLink {
 }
 
 const GROUP_LABELS: Record<string, string> = {
+  header: "ניווט עליון (Navbar)",
   info: "מידע",
   legal: "משפטי",
 };
@@ -55,14 +58,14 @@ function NavGroup({
   onEdit,
   onAdd,
 }: {
-  groupKey: "info" | "legal";
+  groupKey: GroupKey;
   links: AdminNavLink[];
   loadingId: string | null;
   onToggleVisibility: (id: string, current: boolean) => void;
   onMove: (id: string, groupKey: string, direction: "up" | "down") => void;
   onDelete: (id: string) => void;
   onEdit: (id: string, data: EditingLink) => void;
-  onAdd: (groupKey: "info" | "legal") => void;
+  onAdd: (groupKey: GroupKey) => void;
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<EditingLink>({
@@ -274,6 +277,7 @@ export function NavigationEditorClient({
   const router = useRouter();
   const [loadingId, setLoadingId] = useState<string | null>(null);
 
+  const headerLinks = links.filter((l) => l.groupKey === "header");
   const infoLinks = links.filter((l) => l.groupKey === "info");
   const legalLinks = links.filter((l) => l.groupKey === "legal");
 
@@ -320,7 +324,7 @@ export function NavigationEditorClient({
     setLoadingId(null);
   }
 
-  async function handleAdd(groupKey: "info" | "legal") {
+  async function handleAdd(groupKey: GroupKey) {
     setLoadingId("new");
     const groupLinks = links.filter((l) => l.groupKey === groupKey);
     const maxSort = groupLinks.reduce(
@@ -351,12 +355,17 @@ export function NavigationEditorClient({
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div className="space-y-6">
       <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
-        <NavGroup groupKey="info" links={infoLinks} {...groupProps} />
+        <NavGroup groupKey="header" links={headerLinks} {...groupProps} />
       </div>
-      <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
-        <NavGroup groupKey="legal" links={legalLinks} {...groupProps} />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+          <NavGroup groupKey="info" links={infoLinks} {...groupProps} />
+        </div>
+        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+          <NavGroup groupKey="legal" links={legalLinks} {...groupProps} />
+        </div>
       </div>
     </div>
   );
