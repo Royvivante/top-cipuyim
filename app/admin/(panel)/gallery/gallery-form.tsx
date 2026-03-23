@@ -2,15 +2,26 @@
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Loader2, Check, Upload, Trash2, Image as ImageIcon } from "lucide-react";
+import { ArrowRight, Loader2, Check, Upload, Trash2, Image as ImageIcon, Sparkles } from "lucide-react";
 import Link from "next/link";
 import {
   createGalleryItem,
   updateGalleryItem,
+  suggestGalleryContent,
 } from "@/lib/actions/gallery";
 import { MediaLibraryModal } from "@/app/admin/components/media-library-modal";
 import { uploadImage, replaceImage, deleteImage } from "@/lib/supabase/storage";
 import { getImageUrl } from "@/lib/utils/image";
+import { SERVICE_TYPES, type ServiceType } from "@/lib/validations";
+
+const SERVICE_TYPE_LABELS: Record<ServiceType, string> = {
+  general: "כללי",
+  ppf: "PPF",
+  tinting: "חלונות כהים",
+  ceramic: "ציפוי קרמי",
+  wrapping: "ראפינג",
+  accessories: "אביזרים",
+};
 
 interface GalleryFormData {
   type: "single" | "before_after";
@@ -23,6 +34,10 @@ interface GalleryFormData {
   afterLabel: string;
   sortOrder: number;
   isVisible: boolean;
+  serviceType: ServiceType;
+  isFeatured: boolean;
+  isPinned: boolean;
+  vehicleInfo: string;
 }
 
 function ImageField({
@@ -142,6 +157,8 @@ export function GalleryForm({
   const [uploading, setUploading] = useState<string | null>(null);
   const [mediaField, setMediaField] = useState<"imagePath" | "beforeImagePath" | "afterImagePath" | null>(null);
 
+  const [suggesting, setSuggesting] = useState(false);
+
   const [form, setForm] = useState<GalleryFormData>(
     initial ?? {
       type: "before_after",
@@ -154,6 +171,10 @@ export function GalleryForm({
       afterLabel: "אחרי",
       sortOrder: 0,
       isVisible: true,
+      serviceType: "general",
+      isFeatured: false,
+      isPinned: false,
+      vehicleInfo: "",
     }
   );
 
@@ -190,6 +211,19 @@ export function GalleryForm({
     update(field, "");
   }
 
+  async function handleAiSuggest() {
+    setSuggesting(true);
+    setError(null);
+    const result = await suggestGalleryContent(form.serviceType, form.vehicleInfo);
+    setSuggesting(false);
+    if (!result.success) {
+      setError(result.error);
+      return;
+    }
+    update("title", result.title);
+    update("description", result.description);
+  }
+
   async function handleSave() {
     setSaving(true);
     setError(null);
@@ -205,6 +239,10 @@ export function GalleryForm({
       afterLabel: form.afterLabel,
       sortOrder: form.sortOrder,
       isVisible: form.isVisible,
+      serviceType: form.serviceType,
+      isFeatured: form.isFeatured,
+      isPinned: form.isPinned,
+      vehicleInfo: form.vehicleInfo,
     };
 
     const result =
@@ -297,6 +335,47 @@ export function GalleryForm({
               className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-brand-orange transition-colors resize-y"
             />
           </div>
+
+          <button
+            type="button"
+            onClick={handleAiSuggest}
+            disabled={suggesting}
+            className="inline-flex items-center gap-2 bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 font-medium px-4 py-2 rounded-lg text-sm transition-colors disabled:opacity-50"
+          >
+            {suggesting ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Sparkles className="w-4 h-4" />
+            )}
+            הצע עם AI
+          </button>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm text-white/60 mb-1">סוג שירות</label>
+              <select
+                value={form.serviceType}
+                onChange={(e) => update("serviceType", e.target.value)}
+                className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-brand-orange transition-colors"
+              >
+                {SERVICE_TYPES.map((st) => (
+                  <option key={st} value={st} className="bg-[#1a1a1a]">
+                    {SERVICE_TYPE_LABELS[st]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm text-white/60 mb-1">פרטי רכב</label>
+              <input
+                type="text"
+                value={form.vehicleInfo}
+                onChange={(e) => update("vehicleInfo", e.target.value)}
+                placeholder="לדוגמה: GMC Sierra 2024"
+                className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-brand-orange transition-colors placeholder:text-white/20"
+              />
+            </div>
+          </div>
         </section>
 
         {/* Images */}
@@ -388,21 +467,55 @@ export function GalleryForm({
               />
             </div>
 
-            <div className="flex items-center gap-3 pt-6">
-              <button
-                type="button"
-                onClick={() => update("isVisible", !form.isVisible)}
-                className={`relative w-10 h-5 rounded-full transition-colors ${
-                  form.isVisible ? "bg-green-500" : "bg-white/20"
-                }`}
-              >
-                <span
-                  className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all ${
-                    form.isVisible ? "left-0.5" : "left-5"
+            <div className="flex flex-col gap-3 pt-6">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => update("isVisible", !form.isVisible)}
+                  className={`relative w-10 h-5 rounded-full transition-colors ${
+                    form.isVisible ? "bg-green-500" : "bg-white/20"
                   }`}
-                />
-              </button>
-              <label className="text-sm text-white/60">נראה באתר</label>
+                >
+                  <span
+                    className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all ${
+                      form.isVisible ? "left-0.5" : "left-5"
+                    }`}
+                  />
+                </button>
+                <label className="text-sm text-white/60">נראה באתר</label>
+              </div>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => update("isFeatured", !form.isFeatured)}
+                  className={`relative w-10 h-5 rounded-full transition-colors ${
+                    form.isFeatured ? "bg-brand-orange" : "bg-white/20"
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all ${
+                      form.isFeatured ? "left-0.5" : "left-5"
+                    }`}
+                  />
+                </button>
+                <label className="text-sm text-white/60">מודגש (גדול יותר בגריד)</label>
+              </div>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => update("isPinned", !form.isPinned)}
+                  className={`relative w-10 h-5 rounded-full transition-colors ${
+                    form.isPinned ? "bg-purple-500" : "bg-white/20"
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all ${
+                      form.isPinned ? "left-0.5" : "left-5"
+                    }`}
+                  />
+                </button>
+                <label className="text-sm text-white/60">נעוץ (מופיע ראשון)</label>
+              </div>
             </div>
           </div>
         </section>

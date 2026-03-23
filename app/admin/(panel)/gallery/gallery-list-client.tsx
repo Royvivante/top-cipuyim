@@ -20,6 +20,16 @@ import {
 } from "@/lib/actions/gallery";
 import { useRouter } from "next/navigation";
 import { getImageUrl } from "@/lib/utils/image";
+import type { ServiceType } from "@/lib/validations";
+
+const SERVICE_BADGE_LABELS: Record<string, string> = {
+  general: "כללי",
+  ppf: "PPF",
+  tinting: "חלונות כהים",
+  ceramic: "ציפוי קרמי",
+  wrapping: "ראפינג",
+  accessories: "אביזרים",
+};
 
 interface AdminGalleryItem {
   id: string;
@@ -33,6 +43,10 @@ interface AdminGalleryItem {
   afterLabel: string;
   sortOrder: number;
   isVisible: boolean;
+  serviceType: ServiceType;
+  isFeatured: boolean;
+  isPinned: boolean;
+  vehicleInfo: string;
 }
 
 export function GalleryListClient({
@@ -168,6 +182,21 @@ export function GalleryListClient({
                         "תמונה"
                       )}
                     </span>
+                    {item.serviceType && item.serviceType !== "general" && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0 bg-brand-orange/20 text-brand-orange">
+                        {SERVICE_BADGE_LABELS[item.serviceType] ?? item.serviceType}
+                      </span>
+                    )}
+                    {item.isPinned && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0 bg-purple-500/20 text-purple-400">
+                        נעוץ
+                      </span>
+                    )}
+                    {item.isFeatured && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0 bg-yellow-500/20 text-yellow-400">
+                        מודגש
+                      </span>
+                    )}
                   </div>
                   {item.description && (
                     <p className="text-xs text-white/30 mt-0.5 line-clamp-1">

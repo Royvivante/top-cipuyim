@@ -1,6 +1,7 @@
 import { getSupabase } from "@/lib/supabase/queries/helpers";
 import { AdminError } from "../../components/admin-error";
 import { GalleryListClient } from "./gallery-list-client";
+import type { ServiceType } from "@/lib/validations";
 
 export const metadata = { title: "גלריה" };
 
@@ -10,9 +11,10 @@ export default async function AdminGalleryPage() {
   const { data: items, error } = await supabase
     .from("gallery_items")
     .select(
-      "id, type, title, description, image_path, before_image_path, after_image_path, before_label, after_label, sort_order, is_visible, updated_at"
+      "id, type, title, description, image_path, before_image_path, after_image_path, before_label, after_label, sort_order, is_visible, service_type, is_featured, is_pinned, vehicle_info, updated_at"
     )
     .eq("is_deleted", false)
+    .order("is_pinned", { ascending: false })
     .order("sort_order", { ascending: true });
 
   if (error) console.error("AdminGallery error:", error);
@@ -29,6 +31,10 @@ export default async function AdminGalleryPage() {
     afterLabel: item.after_label,
     sortOrder: item.sort_order,
     isVisible: item.is_visible,
+    serviceType: (item.service_type ?? "general") as ServiceType,
+    isFeatured: item.is_featured ?? false,
+    isPinned: item.is_pinned ?? false,
+    vehicleInfo: item.vehicle_info ?? "",
   }));
 
   return (

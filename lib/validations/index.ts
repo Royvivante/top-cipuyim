@@ -108,6 +108,17 @@ export type FaqInput = z.infer<typeof faqSchema>;
 
 // ── Gallery Items ──
 
+export const SERVICE_TYPES = [
+  "general",
+  "ppf",
+  "tinting",
+  "ceramic",
+  "wrapping",
+  "accessories",
+] as const;
+
+export type ServiceType = (typeof SERVICE_TYPES)[number];
+
 export const galleryItemSchema = z
   .object({
     type: z.enum(["single", "before_after"]),
@@ -120,6 +131,10 @@ export const galleryItemSchema = z
     afterLabel: z.string().default("אחרי"),
     sortOrder: nonNegativeInt,
     isVisible: z.boolean(),
+    serviceType: z.enum(SERVICE_TYPES).default("general"),
+    isFeatured: z.boolean().default(false),
+    isPinned: z.boolean().default(false),
+    vehicleInfo: z.string().default(""),
   })
   .superRefine((data, ctx) => {
     if (data.type === "single" && !data.imagePath) {
