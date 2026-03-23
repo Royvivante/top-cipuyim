@@ -26,10 +26,9 @@ export default async function AdminEditPage({
         seoDescription: page.seoDescription ?? "",
         isPublished: page.isPublished,
         sections: page.content.sections.map((s) => ({
-          title: s.title ?? "",
-          content: s.content ?? "",
-          items: s.items ?? [],
-          suffix: s.suffix ?? "",
+          id: s.id,
+          type: s.type,
+          content: s.content as Record<string, unknown>,
         })),
       }}
     />

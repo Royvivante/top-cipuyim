@@ -8,22 +8,29 @@ interface FilterItem {
   label: string;
 }
 
-const FILTERS: FilterItem[] = [
-  { key: "all", label: "הכל" },
-  { key: "ppf", label: "PPF" },
-  { key: "tinting", label: "חלונות כהים" },
-  { key: "ceramic", label: "ציפוי קרמי" },
-  { key: "wrapping", label: "ראפינג" },
-  { key: "accessories", label: "אביזרים" },
-];
+const DEFAULT_LABELS: Record<string, string> = {
+  all: "הכל",
+  ppf: "PPF",
+  tinting: "חלונות כהים",
+  ceramic: "ציפוי קרמי",
+  wrapping: "ראפינג",
+  accessories: "אביזרים",
+};
 
 interface GalleryFilterBarProps {
   active: ServiceType | "all";
   onChange: (filter: ServiceType | "all") => void;
   availableTypes: Set<string>;
+  filterLabels?: Record<string, string>;
 }
 
-export function GalleryFilterBar({ active, onChange, availableTypes }: GalleryFilterBarProps) {
+export function GalleryFilterBar({ active, onChange, availableTypes, filterLabels }: GalleryFilterBarProps) {
+  const labels = filterLabels ?? DEFAULT_LABELS;
+  const FILTERS: FilterItem[] = Object.entries(labels).map(([key, label]) => ({
+    key: key as ServiceType | "all",
+    label,
+  }));
+
   const visibleFilters = FILTERS.filter(
     (f) => f.key === "all" || availableTypes.has(f.key)
   );

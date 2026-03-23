@@ -4,19 +4,30 @@ import { useRef, useEffect, useState } from "react";
 import { motion, useInView, animate } from "framer-motion";
 import { Camera, Calendar, Star, Award } from "lucide-react";
 
-interface StatItem {
-  icon: React.ReactNode;
+export interface StatConfig {
   value: number;
   suffix: string;
   label: string;
+  icon: string;
 }
 
-const STATS: StatItem[] = [
-  { icon: <Camera className="w-5 h-5" />, value: 500, suffix: "+", label: "פרויקטים שהושלמו" },
-  { icon: <Calendar className="w-5 h-5" />, value: 8, suffix: "+", label: "שנות ניסיון" },
-  { icon: <Star className="w-5 h-5" />, value: 4.9, suffix: "", label: "דירוג ממוצע" },
-  { icon: <Award className="w-5 h-5" />, value: 100, suffix: "%", label: "שביעות רצון" },
+const ICON_MAP: Record<string, React.ReactNode> = {
+  camera: <Camera className="w-5 h-5" />,
+  calendar: <Calendar className="w-5 h-5" />,
+  star: <Star className="w-5 h-5" />,
+  award: <Award className="w-5 h-5" />,
+};
+
+const DEFAULT_STATS: StatConfig[] = [
+  { value: 500, suffix: "+", label: "פרויקטים שהושלמו", icon: "camera" },
+  { value: 8, suffix: "+", label: "שנות ניסיון", icon: "calendar" },
+  { value: 4.9, suffix: "", label: "דירוג ממוצע", icon: "star" },
+  { value: 100, suffix: "%", label: "שביעות רצון", icon: "award" },
 ];
+
+interface GalleryStatsProps {
+  stats?: StatConfig[];
+}
 
 function AnimatedCounter({ value, suffix, inView }: { value: number; suffix: string; inView: boolean }) {
   const [display, setDisplay] = useState("0");
@@ -41,9 +52,11 @@ function AnimatedCounter({ value, suffix, inView }: { value: number; suffix: str
   );
 }
 
-export function GalleryStats() {
+export function GalleryStats({ stats = DEFAULT_STATS }: GalleryStatsProps) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-80px" });
+
+  if (stats.length === 0) return null;
 
   return (
     <motion.div
@@ -55,7 +68,7 @@ export function GalleryStats() {
       transition={{ duration: 0.5 }}
     >
       <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8 max-w-3xl mx-auto">
-        {STATS.map((stat, i) => (
+        {stats.map((stat, i) => (
           <motion.div
             key={stat.label}
             className="text-center space-y-2 p-4 rounded-2xl bg-white/[0.03] border border-white/5"
@@ -65,7 +78,7 @@ export function GalleryStats() {
             transition={{ duration: 0.4, delay: i * 0.1 }}
           >
             <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-brand-orange/10 text-brand-orange mb-1">
-              {stat.icon}
+              {ICON_MAP[stat.icon] || <Star className="w-5 h-5" />}
             </div>
             <div>
               <AnimatedCounter value={stat.value} suffix={stat.suffix} inView={inView} />
