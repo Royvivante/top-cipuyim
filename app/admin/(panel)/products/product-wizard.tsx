@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
   Save,
@@ -12,6 +12,9 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  Minus,
+  Search,
   Image as ImageIcon,
 } from "lucide-react";
 import { createProduct } from "@/lib/actions/products";
@@ -92,7 +95,7 @@ export function ProductWizard({ categories, vehicleMakes, vehicleModels }: Produ
     if (!form.slug.trim()) return "Slug חובה";
     if (!/^[a-z0-9-]+$/.test(form.slug)) return "Slug חייב להכיל רק אותיות קטנות באנגלית, מספרים ומקפים";
     if (!form.categoryId) return "יש לבחור קטגוריה";
-    if (!form.sku.trim()) return "SKU חובה";
+    // SKU is optional
     if (form.price <= 0) return "המחיר חייב להיות גדול מ-0";
     return null;
   }
@@ -259,7 +262,7 @@ export function ProductWizard({ categories, vehicleMakes, vehicleModels }: Produ
               <input type="number" value={form.stock} onChange={(e) => set("stock", Number(e.target.value))} dir="ltr" className={inputClass} min={0} />
             </div>
             <div className="space-y-1">
-              <label className="text-xs text-white/50">SKU *</label>
+              <label className="text-xs text-white/50">SKU</label>
               <input type="text" value={form.sku} onChange={(e) => set("sku", e.target.value)} dir="ltr" className={inputClass} />
             </div>
             <div className="space-y-1">
@@ -361,6 +364,17 @@ export function ProductWizard({ categories, vehicleMakes, vehicleModels }: Produ
               </button>
             </div>
           </div>
+
+          {/* Vehicle Compatibility */}
+          <div className="space-y-2">
+            <label className="text-xs text-white/50">תאימות לרכב</label>
+            <WizardVehiclePicker
+              makes={vehicleMakes}
+              models={vehicleModels}
+              selected={form.vehicleCompatibility}
+              onChange={(entries) => set("vehicleCompatibility", entries)}
+            />
+          </div>
         </div>
       )}
 
@@ -443,5 +457,146 @@ export function ProductWizard({ categories, vehicleMakes, vehicleModels }: Produ
         folder="products"
       />
     </div>
+  );
+}
+
+// ── Vehicle Compatibility Picker (checkbox tree) ──
+
+function WizardVehiclePicker({
+  makes, models, selected, onChange,
+}: {
+  makes: VehicleMakeOption[];
+  models: VehicleModelOption[];
+  selected: CompatEntry[];
+  onChange: (entries: CompatEntry[]) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+
+  const modelsByMake = useMemo(() => {
+    const map = new Map<string, VehicleModelOption[]>();
+    for (const m of models) {
+      const list = map.get(m.make_id) ?? [];
+      list.push(m);
+      map.set(m.make_id, list);
+    }
+    return map;
+  }, [models]);
+
+  const selectedModelIds = useMemo(() => new Set(selected.map((s) => s.modelId)), [selected]);
+
+  const filteredMakes = useMemo(
+    () => search.trim() ? makes.filter((m) => m.name.toLowerCase().includes(search.trim().toLowerCase())) : makes,
+    [makes, search]
+  );
+
+  const totalModels = models.length;
+
+  function toggleExpand(makeId: string) {
+    setExpanded((prev) => { const next = new Set(prev); if (next.has(makeId)) next.delete(makeId); else next.add(makeId); return next; });
+  }
+
+  function toggleModel(model: VehicleModelOption) {
+    if (selectedModelIds.has(model.id)) {
+      onChange(selected.filter((s) => s.modelId !== model.id));
+    } else {
+      onChange([...selected, { makeId: model.make_id, modelId: model.id, yearFrom: model.year_from, yearTo: model.year_to }]);
+    }
+  }
+
+  function toggleMake(makeId: string) {
+    const makeModels = modelsByMake.get(makeId) ?? [];
+    const makeModelIds = new Set(makeModels.map((m) => m.id));
+    const allChecked = makeModels.every((m) => selectedModelIds.has(m.id));
+    if (allChecked) {
+      onChange(selected.filter((s) => !makeModelIds.has(s.modelId)));
+    } else {
+      const existing = selected.filter((s) => !makeModelIds.has(s.modelId));
+      onChange([...existing, ...makeModels.map((m) => ({ makeId: m.make_id, modelId: m.id, yearFrom: m.year_from, yearTo: m.year_to }))]);
+    }
+  }
+
+  function toggleAll() {
+    if (selected.length === totalModels) onChange([]);
+    else onChange(models.map((m) => ({ makeId: m.make_id, modelId: m.id, yearFrom: m.year_from, yearTo: m.year_to })));
+  }
+
+  function getMakeState(makeId: string): "none" | "some" | "all" {
+    const makeModels = modelsByMake.get(makeId) ?? [];
+    if (makeModels.length === 0) return "none";
+    const count = makeModels.filter((m) => selectedModelIds.has(m.id)).length;
+    if (count === 0) return "none";
+    if (count === makeModels.length) return "all";
+    return "some";
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-3">
+        <div className="relative flex-1">
+          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 pointer-events-none" />
+          <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="חיפוש יצרן..." className={inputClass + " pr-9"} />
+        </div>
+        <span className="text-xs text-white/40 whitespace-nowrap">{selected.length} דגמים נבחרו</span>
+      </div>
+
+      <div className="max-h-72 overflow-y-auto border border-white/10 rounded-lg">
+        <label className="flex items-center gap-3 px-3 py-2.5 bg-white/5 border-b border-white/10 cursor-pointer hover:bg-white/10 transition-colors">
+          <WizardTreeCheckbox state={selected.length === 0 ? "none" : selected.length === totalModels ? "all" : "some"} onClick={toggleAll} />
+          <span className="text-sm font-semibold text-white">כל הרכבים</span>
+          <span className="text-xs text-white/30">({totalModels} דגמים)</span>
+        </label>
+
+        {filteredMakes.map((make) => {
+          const makeModels = modelsByMake.get(make.id) ?? [];
+          const isExpanded = expanded.has(make.id);
+          const state = getMakeState(make.id);
+          return (
+            <div key={make.id}>
+              <div className="flex items-center gap-2 px-3 py-2 hover:bg-white/5 transition-colors border-b border-white/5">
+                <button type="button" onClick={() => toggleExpand(make.id)} className="p-0.5 text-white/30 hover:text-white/60">
+                  {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                </button>
+                <WizardTreeCheckbox state={state} onClick={() => toggleMake(make.id)} />
+                <button type="button" onClick={() => toggleExpand(make.id)} className="flex-1 text-right text-sm text-white/80 hover:text-white">
+                  {make.name}
+                </button>
+                <span className="text-xs text-white/25">({makeModels.length})</span>
+              </div>
+              {isExpanded && (
+                <div className="bg-white/[0.02]">
+                  {makeModels.map((model) => (
+                    <label key={model.id} className="flex items-center gap-3 pr-12 pl-3 py-1.5 hover:bg-white/5 cursor-pointer transition-colors">
+                      <WizardTreeCheckbox state={selectedModelIds.has(model.id) ? "all" : "none"} onClick={() => toggleModel(model)} />
+                      <span className="text-sm text-white/70">{model.name}</span>
+                      <span className="text-xs text-white/25 mr-auto" dir="ltr">{model.year_from}–{model.year_to}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {filteredMakes.length === 0 && (
+          <div className="px-3 py-6 text-center text-sm text-white/30">לא נמצאו יצרנים</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function WizardTreeCheckbox({ state, onClick }: { state: "none" | "some" | "all"; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => { e.preventDefault(); e.stopPropagation(); onClick(); }}
+      className={`w-4.5 h-4.5 min-w-[18px] min-h-[18px] rounded border flex items-center justify-center transition-colors ${
+        state === "all" ? "bg-green-500 border-green-500" : state === "some" ? "bg-white/20 border-white/40" : "bg-transparent border-white/20 hover:border-white/40"
+      }`}
+    >
+      {state === "all" && <Check className="w-3 h-3 text-white" />}
+      {state === "some" && <Minus className="w-3 h-3 text-white" />}
+    </button>
   );
 }
