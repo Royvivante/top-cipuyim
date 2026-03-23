@@ -98,6 +98,7 @@ async function _getProducts(): Promise<Product[]> {
     .from("products")
     .select(PRODUCT_SELECT)
     .eq("is_deleted", false)
+    .order("sort_order", { ascending: true })
     .order("created_at", { ascending: true });
 
   if (error) {
@@ -181,7 +182,8 @@ async function _getBestSellers(): Promise<Product[]> {
     .from("products")
     .select(PRODUCT_SELECT)
     .eq("is_deleted", false)
-    .eq("is_best_seller", true);
+    .eq("is_best_seller", true)
+    .order("sort_order", { ascending: true });
 
   if (error) {
     console.error("getBestSellers error:", error);

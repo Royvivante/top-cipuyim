@@ -9,10 +9,11 @@ export default async function AdminProductsPage() {
   const { data: products, error } = await supabase
     .from("products")
     .select(
-      "id, name, slug, price, sale_price, stock, is_best_seller, is_new, is_visible, created_at, category_id, categories(name)"
+      "id, name, slug, price, sale_price, stock, is_best_seller, is_new, is_visible, created_at, sort_order, category_id, categories(name)"
     )
     .eq("is_deleted", false)
-    .order("created_at", { ascending: false });
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: true });
 
   if (error) console.error("AdminProducts error:", error);
 
@@ -27,6 +28,7 @@ export default async function AdminProductsPage() {
     is_new: p.is_new,
     is_visible: p.is_visible,
     created_at: p.created_at,
+    sort_order: p.sort_order ?? 0,
     categoryName: (p.categories as { name: string } | null)?.name ?? "",
   }));
 
