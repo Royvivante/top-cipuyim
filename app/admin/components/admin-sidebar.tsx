@@ -21,6 +21,7 @@ import {
   Users,
   FolderArchive,
   Activity,
+  Palette,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
@@ -51,6 +52,7 @@ const NAV_SECTIONS = [
       { label: "ניווט", href: "/admin/navigation", icon: Navigation },
       { label: "גלריה", href: "/admin/gallery", icon: ImageIcon },
       { label: "ספריית מדיה", href: "/admin/media", icon: FolderArchive },
+      { label: "עיצוב", href: "/admin/design", icon: Palette },
     ],
   },
   {
