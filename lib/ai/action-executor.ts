@@ -17,10 +17,9 @@ export async function executeAction(action: AIAction): Promise<ExecutionResult> 
   try {
     switch (action.type) {
       case "update_content": {
-        const { sectionId, updates } = action.payload as {
-          sectionId: string;
-          updates: Record<string, unknown>;
-        };
+        const p = action.payload as Record<string, unknown>;
+        const sectionId = (p.sectionId ?? p.section_id) as string;
+        const updates = (p.updates ?? p.content ?? {}) as Record<string, unknown>;
         const result = await saveSectionDraft(sectionId, updates);
         return result.success
           ? { success: true, message: "התוכן עודכן בהצלחה (טיוטה)" }
