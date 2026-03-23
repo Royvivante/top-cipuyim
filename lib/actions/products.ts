@@ -55,6 +55,7 @@ export async function createProduct(input: ProductInput): Promise<ActionResult> 
       is_best_seller: data.isBestSeller,
       is_new: data.isNew,
       is_visible: data.isVisible,
+      sort_order: data.sortOrder,
       seo_title: data.seoTitle || null,
       seo_description: data.seoDescription || null,
     })
@@ -145,6 +146,7 @@ export async function updateProduct(
       is_best_seller: data.isBestSeller,
       is_new: data.isNew,
       is_visible: data.isVisible,
+      sort_order: data.sortOrder,
       seo_title: data.seoTitle || null,
       seo_description: data.seoDescription || null,
     })
@@ -218,6 +220,54 @@ export async function deleteProduct(id: string): Promise<SimpleResult> {
   }
 
   await logAction(supabase, userId, "delete", "products", id);
+  revalidateProducts();
+  return { success: true };
+}
+
+// ── Move Sort Order (up/down) ──
+
+export async function moveProductOrder(
+  id: string,
+  direction: "up" | "down"
+): Promise<SimpleResult> {
+  const { supabase, userId, error: authError } = await verifyAdmin();
+  if (!supabase) return { success: false, error: authError };
+
+  const { data: items, error: fetchError } = await supabase
+    .from("products")
+    .select("id, sort_order")
+    .eq("is_deleted", false)
+    .order("sort_order", { ascending: true });
+
+  if (fetchError || !items) {
+    console.error("moveProductOrder fetch error:", fetchError);
+    return { success: false, error: "שגיאה בטעינת המוצרים" };
+  }
+
+  const currentIdx = items.findIndex((p) => p.id === id);
+  if (currentIdx === -1) return { success: false, error: "מוצר לא נמצא" };
+
+  const swapIdx = direction === "up" ? currentIdx - 1 : currentIdx + 1;
+  if (swapIdx < 0 || swapIdx >= items.length) return { success: true };
+
+  const current = items[currentIdx];
+  const swap = items[swapIdx];
+
+  const { error: err1 } = await supabase
+    .from("products")
+    .update({ sort_order: swap.sort_order })
+    .eq("id", current.id);
+  const { error: err2 } = await supabase
+    .from("products")
+    .update({ sort_order: current.sort_order })
+    .eq("id", swap.id);
+
+  if (err1 || err2) {
+    console.error("moveProductOrder swap error:", err1, err2);
+    return { success: false, error: "שגיאה בשינוי הסדר" };
+  }
+
+  await logAction(supabase, userId, "reorder", "products", id);
   revalidateProducts();
   return { success: true };
 }

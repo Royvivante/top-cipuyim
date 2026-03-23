@@ -10,8 +10,10 @@ import {
   ArrowUpDown,
   Loader2,
   Trash2,
+  ChevronUp,
+  ChevronDown,
 } from "lucide-react";
-import { toggleProductVisibility, deleteProduct } from "@/lib/actions/products";
+import { toggleProductVisibility, deleteProduct, moveProductOrder } from "@/lib/actions/products";
 import { useRouter } from "next/navigation";
 
 interface AdminProduct {
@@ -25,10 +27,11 @@ interface AdminProduct {
   is_new: boolean;
   is_visible: boolean;
   created_at: string;
+  sort_order: number;
   categoryName: string;
 }
 
-type SortKey = "name" | "price" | "stock" | "created_at";
+type SortKey = "name" | "price" | "stock" | "sort_order" | "created_at";
 type SortDir = "asc" | "desc";
 type FilterVisibility = "all" | "visible" | "hidden";
 
@@ -41,11 +44,12 @@ export function ProductsListClient({
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<FilterVisibility>("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
-  const [sortKey, setSortKey] = useState<SortKey>("created_at");
-  const [sortDir, setSortDir] = useState<SortDir>("desc");
+  const [sortKey, setSortKey] = useState<SortKey>("sort_order");
+  const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [reorderingId, setReorderingId] = useState<string | null>(null);
 
   const categoryNames = useMemo(() => {
     const names = [...new Set(products.map((p) => p.categoryName).filter(Boolean))];
@@ -87,6 +91,9 @@ export function ProductsListClient({
         case "stock":
           cmp = a.stock - b.stock;
           break;
+        case "sort_order":
+          cmp = a.sort_order - b.sort_order;
+          break;
         case "created_at":
           cmp = a.created_at.localeCompare(b.created_at);
           break;
@@ -104,6 +111,13 @@ export function ProductsListClient({
       setSortKey(key);
       setSortDir("asc");
     }
+  }
+
+  async function handleMove(id: string, direction: "up" | "down") {
+    setReorderingId(id);
+    await moveProductOrder(id, direction);
+    router.refresh();
+    setReorderingId(null);
   }
 
   async function handleToggleVisibility(id: string, current: boolean) {
@@ -189,6 +203,16 @@ export function ProductsListClient({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-white/10 bg-white/5">
+                <th className="text-center px-2 py-3 font-medium text-white/50 w-14">
+                  <button
+                    onClick={() => toggleSort("sort_order")}
+                    className="inline-flex items-center gap-1 hover:text-white transition-colors"
+                  >
+                    סדר
+                    <ArrowUpDown className="w-3 h-3" />
+                    {sortIcon("sort_order")}
+                  </button>
+                </th>
                 <th className="text-right px-4 py-3 font-medium text-white/50">
                   <button
                     onClick={() => toggleSort("name")}
@@ -234,7 +258,7 @@ export function ProductsListClient({
               {filtered.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={7}
                     className="px-4 py-12 text-center text-white/40"
                   >
                     {search || filter !== "all"
@@ -248,6 +272,41 @@ export function ProductsListClient({
                     key={product.id}
                     className="border-b border-white/5 hover:bg-white/[0.03] transition-colors"
                   >
+                    {/* Sort Order */}
+                    <td className="px-2 py-3 text-center">
+                      {sortKey === "sort_order" && sortDir === "asc" ? (
+                        <div className="inline-flex items-center gap-0.5">
+                          <button
+                            onClick={() => handleMove(product.id, "up")}
+                            disabled={reorderingId !== null}
+                            className="p-0.5 rounded hover:bg-white/10 transition-colors disabled:opacity-30"
+                            title="הזז למעלה"
+                          >
+                            {reorderingId === product.id ? (
+                              <Loader2 className="w-3.5 h-3.5 text-white/50 animate-spin" />
+                            ) : (
+                              <ChevronUp className="w-3.5 h-3.5 text-white/40" />
+                            )}
+                          </button>
+                          <span className="w-7 text-center text-xs text-white/50 tabular-nums">
+                            {product.sort_order}
+                          </span>
+                          <button
+                            onClick={() => handleMove(product.id, "down")}
+                            disabled={reorderingId !== null}
+                            className="p-0.5 rounded hover:bg-white/10 transition-colors disabled:opacity-30"
+                            title="הזז למטה"
+                          >
+                            <ChevronDown className="w-3.5 h-3.5 text-white/40" />
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="inline-flex items-center justify-center w-7 h-7 rounded bg-white/5 text-xs text-white/50 tabular-nums">
+                          {product.sort_order}
+                        </span>
+                      )}
+                    </td>
+
                     {/* Name */}
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">

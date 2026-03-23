@@ -73,6 +73,7 @@ export interface ProductFormData {
   isBestSeller: boolean;
   isNew: boolean;
   isVisible: boolean;
+  sortOrder: number;
   seoTitle: string;
   seoDescription: string;
   images: ImageItem[];
@@ -105,6 +106,7 @@ const EMPTY_FORM: ProductFormData = {
   isBestSeller: false,
   isNew: true,
   isVisible: true,
+  sortOrder: 0,
   seoTitle: "",
   seoDescription: "",
   images: [],
@@ -378,7 +380,7 @@ export function ProductForm({
           </FormField>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-3 gap-4">
           <FormField label="מלאי">
             <input
               type="number"
@@ -396,6 +398,16 @@ export function ProductForm({
               onChange={(e) => set("sku", e.target.value)}
               dir="ltr"
               className={inputClass}
+            />
+          </FormField>
+          <FormField label="סדר הצגה">
+            <input
+              type="number"
+              value={form.sortOrder}
+              onChange={(e) => set("sortOrder", Number(e.target.value))}
+              dir="ltr"
+              className={inputClass}
+              min={0}
             />
           </FormField>
         </div>
