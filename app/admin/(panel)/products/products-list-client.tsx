@@ -40,11 +40,18 @@ export function ProductsListClient({
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<FilterVisibility>("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [sortKey, setSortKey] = useState<SortKey>("created_at");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  const categoryNames = useMemo(() => {
+    const names = [...new Set(products.map((p) => p.categoryName).filter(Boolean))];
+    names.sort((a, b) => a.localeCompare(b, "he"));
+    return names;
+  }, [products]);
 
   const filtered = useMemo(() => {
     let items = [...products];
@@ -63,6 +70,9 @@ export function ProductsListClient({
     // Filter visibility
     if (filter === "visible") items = items.filter((p) => p.is_visible);
     if (filter === "hidden") items = items.filter((p) => !p.is_visible);
+
+    // Filter category
+    if (categoryFilter !== "all") items = items.filter((p) => p.categoryName === categoryFilter);
 
     // Sort
     items.sort((a, b) => {
@@ -85,7 +95,7 @@ export function ProductsListClient({
     });
 
     return items;
-  }, [products, search, filter, sortKey, sortDir]);
+  }, [products, search, filter, categoryFilter, sortKey, sortDir]);
 
   function toggleSort(key: SortKey) {
     if (sortKey === key) {
@@ -133,7 +143,7 @@ export function ProductsListClient({
           />
         </div>
 
-        {/* Filter */}
+        {/* Visibility filter */}
         <select
           value={filter}
           onChange={(e) => setFilter(e.target.value as FilterVisibility)}
@@ -142,6 +152,18 @@ export function ProductsListClient({
           <option value="all">הכל</option>
           <option value="visible">גלוי</option>
           <option value="hidden">מוסתר</option>
+        </select>
+
+        {/* Category filter */}
+        <select
+          value={categoryFilter}
+          onChange={(e) => setCategoryFilter(e.target.value)}
+          className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-brand-orange transition-colors"
+        >
+          <option value="all">כל הקטגוריות</option>
+          {categoryNames.map((name) => (
+            <option key={name} value={name}>{name}</option>
+          ))}
         </select>
 
         <div className="flex-1" />
