@@ -214,12 +214,7 @@ export function CatalogClient({ products, categories }: CatalogClientProps) {
               </p>
             </div>
           ) : (
-            <div
-              className={cn(
-                "grid gap-4 md:gap-5",
-                "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
-              )}
-            >
+            <div className="product-grid">
               {filtered.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

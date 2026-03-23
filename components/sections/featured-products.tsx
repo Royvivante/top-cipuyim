@@ -28,9 +28,10 @@ const cardVariants = {
 
 interface FeaturedProductsProps {
   products: Product[];
+  variant?: "grid" | "carousel";
 }
 
-export function FeaturedProducts({ products }: FeaturedProductsProps) {
+export function FeaturedProducts({ products, variant = "grid" }: FeaturedProductsProps) {
   const featuredProducts = products
     .sort((a, b) => b.purchasesThisMonth - a.purchasesThisMonth)
     .slice(0, 6);
@@ -65,21 +66,40 @@ export function FeaturedProducts({ products }: FeaturedProductsProps) {
           </Link>
         </div>
 
-        {/* Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
-          {featuredProducts.map((product, index) => (
-            <motion.div
-              key={product.id}
-              custom={index}
-              variants={cardVariants}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: "-40px" }}
-            >
-              <ProductCard product={product} />
-            </motion.div>
-          ))}
-        </div>
+        {variant === "carousel" ? (
+          /* Carousel variant */
+          <div className="flex gap-5 md:gap-6 overflow-x-auto snap-x snap-mandatory pb-4 -mx-4 px-4 scrollbar-none">
+            {featuredProducts.map((product, index) => (
+              <motion.div
+                key={product.id}
+                custom={index}
+                variants={cardVariants}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true, margin: "-40px" }}
+                className="shrink-0 w-[75vw] sm:w-[45vw] lg:w-[30vw] snap-start"
+              >
+                <ProductCard product={product} />
+              </motion.div>
+            ))}
+          </div>
+        ) : (
+          /* Grid variant (default) */
+          <div className="product-grid">
+            {featuredProducts.map((product, index) => (
+              <motion.div
+                key={product.id}
+                custom={index}
+                variants={cardVariants}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true, margin: "-40px" }}
+              >
+                <ProductCard product={product} />
+              </motion.div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

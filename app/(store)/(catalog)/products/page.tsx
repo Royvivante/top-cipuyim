@@ -34,7 +34,7 @@ export default async function CatalogPage() {
             <div className="h-10 w-48 bg-surface-elevated rounded animate-pulse" />
             <div className="h-5 w-24 bg-surface-elevated rounded animate-pulse mt-2" />
           </div>
-          <div className="grid gap-4 md:gap-5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="product-grid">
             {Array.from({ length: 6 }, (_, i) => (
               <div
                 key={i}

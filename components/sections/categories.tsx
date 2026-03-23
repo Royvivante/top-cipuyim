@@ -35,9 +35,10 @@ const cardVariants = {
 
 interface CategoriesProps {
   categories: Category[];
+  variant?: "grid" | "carousel";
 }
 
-export function Categories({ categories }: CategoriesProps) {
+export function Categories({ categories, variant = "grid" }: CategoriesProps) {
   return (
     <section className="section-spacing bg-surface-darker" aria-labelledby="categories-heading">
       <div className="container-site">
@@ -51,39 +52,58 @@ export function Categories({ categories }: CategoriesProps) {
           </p>
         </div>
 
-        {/* Grid */}
-        <div
-          className={cn(
-            "grid gap-4 md:gap-6",
-            // 2 cols mobile, 3 tablet, top row 3 + bottom row 2 centered on desktop
-            "grid-cols-2 md:grid-cols-3 lg:grid-cols-3"
-          )}
-        >
-          {categories.map((category, index) => (
-            <motion.div
-              key={category.id}
-              custom={index}
-              variants={cardVariants}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: "-40px" }}
-              className={cn(
-                // Last two items: center on large screens when 5 items in 3-col grid
-                index === 3 && "lg:col-start-1",
-                index === 4 && "lg:col-start-2",
-                // On mobile 2-col: last odd item centered
-                categories.length % 2 !== 0 &&
-                  index === categories.length - 1 &&
-                  "col-span-2 md:col-span-1 max-w-[50%] md:max-w-none mx-auto md:mx-0"
-              )}
-            >
-              <div className="relative">
-                <AdminEditButton href={`/admin/categories/${category.id}`} label={`עריכת ${category.name}`} />
-                <CategoryCard category={category} />
-              </div>
-            </motion.div>
-          ))}
-        </div>
+        {variant === "carousel" ? (
+          /* Carousel variant */
+          <div className="flex gap-4 md:gap-6 overflow-x-auto snap-x snap-mandatory pb-4 -mx-4 px-4 scrollbar-none">
+            {categories.map((category, index) => (
+              <motion.div
+                key={category.id}
+                custom={index}
+                variants={cardVariants}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true, margin: "-40px" }}
+                className="shrink-0 w-[70vw] sm:w-[45vw] md:w-[30vw] lg:w-[22vw] snap-start"
+              >
+                <div className="relative">
+                  <AdminEditButton href={`/admin/categories/${category.id}`} label={`עריכת ${category.name}`} />
+                  <CategoryCard category={category} />
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        ) : (
+          /* Grid variant (default) */
+          <div
+            className={cn(
+              "grid gap-4 md:gap-6",
+              "grid-cols-2 md:grid-cols-3 lg:grid-cols-3"
+            )}
+          >
+            {categories.map((category, index) => (
+              <motion.div
+                key={category.id}
+                custom={index}
+                variants={cardVariants}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true, margin: "-40px" }}
+                className={cn(
+                  index === 3 && "lg:col-start-1",
+                  index === 4 && "lg:col-start-2",
+                  categories.length % 2 !== 0 &&
+                    index === categories.length - 1 &&
+                    "col-span-2 md:col-span-1 max-w-[50%] md:max-w-none mx-auto md:mx-0"
+                )}
+              >
+                <div className="relative">
+                  <AdminEditButton href={`/admin/categories/${category.id}`} label={`עריכת ${category.name}`} />
+                  <CategoryCard category={category} />
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

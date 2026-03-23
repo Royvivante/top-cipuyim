@@ -65,7 +65,11 @@ const cardVariants = {
   }),
 };
 
-export function WhyUs() {
+interface WhyUsProps {
+  variant?: "grid" | "list";
+}
+
+export function WhyUs({ variant = "grid" }: WhyUsProps) {
   return (
     <section className="section-spacing" aria-labelledby="why-us-heading">
       <div className="container-site">
@@ -79,40 +83,67 @@ export function WhyUs() {
           </p>
         </div>
 
-        {/* Cards grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-6">
-          {WHY_US_CONTENT.items.map((item, index) => (
-            <motion.article
-              key={item.title}
-              custom={index}
-              variants={cardVariants}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: "-40px" }}
-              className="group relative rounded-xl border border-surface-line bg-surface-elevated/50 p-6 md:p-7 text-center transition-all duration-300 hover:border-brand-orange/30 hover:shadow-[var(--shadow-glow-orange)] hover:bg-surface-elevated"
-            >
-              {/* Icon */}
-              <div className="mx-auto mb-5 w-14 h-14 rounded-full bg-brand-orange-subtle flex items-center justify-center transition-colors duration-300 group-hover:bg-brand-orange-muted">
-                <item.icon className="w-6 h-6 text-brand-orange" strokeWidth={1.8} />
-              </div>
-
-              {/* Stat number */}
-              <p className="font-accent text-ltr text-2xl md:text-3xl font-black text-brand-white mb-1">
-                {item.stat}
-              </p>
-
-              {/* Title */}
-              <h3 className="text-base font-bold text-brand-white mb-2">
-                {item.title}
-              </h3>
-
-              {/* Description */}
-              <p className="text-sm text-text-secondary leading-relaxed">
-                {item.description}
-              </p>
-            </motion.article>
-          ))}
-        </div>
+        {variant === "list" ? (
+          /* List variant — vertical full-width */
+          <div className="max-w-3xl mx-auto space-y-4">
+            {WHY_US_CONTENT.items.map((item, index) => (
+              <motion.article
+                key={item.title}
+                custom={index}
+                variants={cardVariants}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true, margin: "-40px" }}
+                className="group flex items-start gap-5 rounded-xl border border-surface-line bg-surface-elevated/50 p-5 md:p-6 transition-all duration-300 hover:border-brand-orange/30 hover:shadow-[var(--shadow-glow-orange)] hover:bg-surface-elevated"
+              >
+                <div className="shrink-0 w-14 h-14 rounded-full bg-brand-orange-subtle flex items-center justify-center transition-colors duration-300 group-hover:bg-brand-orange-muted">
+                  <item.icon className="w-6 h-6 text-brand-orange" strokeWidth={1.8} />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-baseline gap-2 mb-1">
+                    <span className="font-accent text-ltr text-xl font-black text-brand-white">
+                      {item.stat}
+                    </span>
+                    <h3 className="text-base font-bold text-brand-white">
+                      {item.title}
+                    </h3>
+                  </div>
+                  <p className="text-sm text-text-secondary leading-relaxed">
+                    {item.description}
+                  </p>
+                </div>
+              </motion.article>
+            ))}
+          </div>
+        ) : (
+          /* Grid variant (default) */
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-6">
+            {WHY_US_CONTENT.items.map((item, index) => (
+              <motion.article
+                key={item.title}
+                custom={index}
+                variants={cardVariants}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true, margin: "-40px" }}
+                className="group relative rounded-xl border border-surface-line bg-surface-elevated/50 p-6 md:p-7 text-center transition-all duration-300 hover:border-brand-orange/30 hover:shadow-[var(--shadow-glow-orange)] hover:bg-surface-elevated"
+              >
+                <div className="mx-auto mb-5 w-14 h-14 rounded-full bg-brand-orange-subtle flex items-center justify-center transition-colors duration-300 group-hover:bg-brand-orange-muted">
+                  <item.icon className="w-6 h-6 text-brand-orange" strokeWidth={1.8} />
+                </div>
+                <p className="font-accent text-ltr text-2xl md:text-3xl font-black text-brand-white mb-1">
+                  {item.stat}
+                </p>
+                <h3 className="text-base font-bold text-brand-white mb-2">
+                  {item.title}
+                </h3>
+                <p className="text-sm text-text-secondary leading-relaxed">
+                  {item.description}
+                </p>
+              </motion.article>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
