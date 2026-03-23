@@ -7,8 +7,9 @@ import { Star, Quote, User, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AdminEditButton } from "@/components/admin/admin-edit-button";
 import type { Testimonial } from "@/types/testimonial";
+import type { TestimonialsContent } from "@/lib/supabase/queries/homepage";
 
-const SECTION_CONTENT = {
+const DEFAULTS = {
   heading: "לקוחות שכבר שדרגו — ולא חזרו אחורה",
   subheading: "דירוג ממוצע של 4.9 כוכבים מתוך 5,000+ לקוחות",
 };
@@ -31,19 +32,21 @@ const cardVariants = {
 interface TestimonialsProps {
   testimonials: Testimonial[];
   variant?: "cards" | "carousel" | "large-quote";
+  content?: TestimonialsContent | null;
 }
 
-export function Testimonials({ testimonials, variant = "cards" }: TestimonialsProps) {
+export function Testimonials({ testimonials, variant = "cards", content }: TestimonialsProps) {
+  const c = { ...DEFAULTS, ...content };
   return (
     <section className="section-spacing bg-surface-darker" aria-labelledby="testimonials-heading">
       <div className="container-site">
         {/* Header */}
         <div className="text-center mb-12 md:mb-16">
           <h2 id="testimonials-heading" className="text-h2 text-brand-white mb-3">
-            {SECTION_CONTENT.heading}
+            {c.heading}
           </h2>
           <p className="text-text-secondary text-lg">
-            {SECTION_CONTENT.subheading}
+            {c.subheading}
           </p>
         </div>
 

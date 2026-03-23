@@ -260,6 +260,36 @@ export type Database = {
         }
         Relationships: []
       }
+      section_templates: {
+        Row: {
+          id: string
+          section_type: string
+          label: string
+          content: Json
+          variant: string | null
+          created_at: string
+          created_by: string | null
+        }
+        Insert: {
+          id?: string
+          section_type: string
+          label: string
+          content?: Json
+          variant?: string | null
+          created_at?: string
+          created_by?: string | null
+        }
+        Update: {
+          id?: string
+          section_type?: string
+          label?: string
+          content?: Json
+          variant?: string | null
+          created_at?: string
+          created_by?: string | null
+        }
+        Relationships: []
+      }
       homepage_sections: {
         Row: {
           content: Json
@@ -269,9 +299,11 @@ export type Database = {
           is_published: boolean
           is_visible: boolean
           key: string
+          section_type: string
           sort_order: number
           title: string
           updated_at: string
+          variant: string | null
         }
         Insert: {
           content?: Json
@@ -281,9 +313,11 @@ export type Database = {
           is_published?: boolean
           is_visible?: boolean
           key: string
+          section_type?: string
           sort_order?: number
           title?: string
           updated_at?: string
+          variant?: string | null
         }
         Update: {
           content?: Json
@@ -293,9 +327,11 @@ export type Database = {
           is_published?: boolean
           is_visible?: boolean
           key?: string
+          section_type?: string
           sort_order?: number
           title?: string
           updated_at?: string
+          variant?: string | null
         }
         Relationships: [
           {

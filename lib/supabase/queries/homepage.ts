@@ -7,6 +7,34 @@ interface HomepageSectionRow {
   is_visible: boolean;
 }
 
+// ── Fetch all visible + published sections in order ──
+
+export interface HomepageSectionEntry {
+  key: string;
+  sectionType: string;
+  content: Record<string, unknown>;
+  variant: string | null;
+}
+
+export async function getAllVisibleSections(): Promise<HomepageSectionEntry[]> {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase
+    .from("homepage_sections")
+    .select("key, section_type, content, is_published, is_visible, variant")
+    .eq("is_published", true)
+    .eq("is_visible", true)
+    .order("sort_order", { ascending: true });
+
+  if (error || !data) return [];
+
+  return data.map((row) => ({
+    key: row.key,
+    sectionType: row.section_type || row.key,
+    content: (row.content ?? {}) as Record<string, unknown>,
+    variant: row.variant ?? null,
+  }));
+}
+
 /**
  * Returns the published content for a single homepage section by key,
  * or null if not found / not visible / not published.
@@ -108,4 +136,103 @@ export async function getBeforeAfterContent(): Promise<BeforeAfterContent | null
     cta: raw.cta as string,
     pairs: resolvedPairs,
   };
+}
+
+// ── Featured Products ──
+
+export interface FeaturedProductsContent {
+  heading: string;
+  subheading: string;
+  ctaAll: string;
+}
+
+export async function getFeaturedProductsContent(): Promise<FeaturedProductsContent | null> {
+  const content = await getHomepageSection("featured_products");
+  return content as unknown as FeaturedProductsContent | null;
+}
+
+// ── Testimonials ──
+
+export interface TestimonialsContent {
+  heading: string;
+  subheading: string;
+}
+
+export async function getTestimonialsContent(): Promise<TestimonialsContent | null> {
+  const content = await getHomepageSection("testimonials");
+  return content as unknown as TestimonialsContent | null;
+}
+
+// ── FAQ ──
+
+export interface FaqSectionContent {
+  heading: string;
+  subheading: string;
+  microCta?: { text: string; buttonLabel: string };
+}
+
+export async function getFaqContent(): Promise<FaqSectionContent | null> {
+  const content = await getHomepageSection("faq");
+  return content as unknown as FaqSectionContent | null;
+}
+
+// ── Categories ──
+
+export interface CategoriesContent {
+  heading: string;
+  subheading: string;
+  badges?: Record<string, { label: string; variant: "popular" | "new" }>;
+}
+
+export async function getCategoriesContent(): Promise<CategoriesContent | null> {
+  const content = await getHomepageSection("categories");
+  return content as unknown as CategoriesContent | null;
+}
+
+// ── Vehicle Selector ──
+
+export interface VehicleSelectorContent {
+  heading: string;
+  subheading: string;
+  cta: string;
+  placeholders?: { make: string; model: string; year: string };
+}
+
+export async function getVehicleSelectorContent(): Promise<VehicleSelectorContent | null> {
+  const content = await getHomepageSection("vehicle_selector");
+  return content as unknown as VehicleSelectorContent | null;
+}
+
+// ── Bottom CTA ──
+
+export interface BottomCtaContent {
+  heading: string;
+  subtext: string;
+  primaryCta: string;
+  secondaryCta: string;
+}
+
+export async function getBottomCtaContent(): Promise<BottomCtaContent | null> {
+  const content = await getHomepageSection("bottom_cta");
+  return content as unknown as BottomCtaContent | null;
+}
+
+// ── Why Us ──
+
+export interface WhyUsItem {
+  iconName: string;
+  stat: string;
+  title: string;
+  description: string;
+}
+
+export interface WhyUsContent {
+  heading: string;
+  subheading: string;
+  items?: WhyUsItem[];
+}
+
+export async function getWhyUsContent(): Promise<WhyUsContent | null> {
+  const content = await getHomepageSection("why_us");
+  return content as unknown as WhyUsContent | null;
 }

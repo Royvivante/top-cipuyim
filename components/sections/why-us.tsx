@@ -1,53 +1,62 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Shield, Award, Clock, Crosshair } from "lucide-react";
+import {
+  Shield, Award, Clock, Crosshair,
+  Star, Heart, Zap, CheckCircle, ThumbsUp, Truck, Settings, Users,
+  Phone, MapPin, Wrench, Eye, Sparkles, TrendingUp, Target, Gem,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import type { WhyUsContent } from "@/lib/supabase/queries/homepage";
 
-interface WhyUsItem {
+/** Map of icon name strings to Lucide components for dynamic resolution */
+const ICON_MAP: Record<string, LucideIcon> = {
+  Shield, Award, Clock, Crosshair,
+  Star, Heart, Zap, CheckCircle, ThumbsUp, Truck, Settings, Users,
+  Phone, MapPin, Wrench, Eye, Sparkles, TrendingUp, Target, Gem,
+};
+
+interface WhyUsItemResolved {
   icon: LucideIcon;
   stat: string;
   title: string;
   description: string;
 }
 
-const WHY_US_CONTENT: {
-  heading: string;
-  subheading: string;
-  items: WhyUsItem[];
-} = {
+const DEFAULT_ITEMS: WhyUsItemResolved[] = [
+  {
+    icon: Clock,
+    stat: "12+",
+    title: "שנות ניסיון בשטח",
+    description:
+      "מעל עשור בפתח תקווה והמרכז. אלפי התקנות על טויוטה, מיצובישי, פורד ועוד — אנחנו מכירים כל רכב.",
+  },
+  {
+    icon: Shield,
+    stat: "100%",
+    title: "אחריות מלאה",
+    description:
+      "אחריות על חומרים ועבודה בכל התקנה. משהו לא בסדר? אנחנו מטפלים — בלי שאלות.",
+  },
+  {
+    icon: Award,
+    stat: "4.9",
+    title: "דירוג ב-Google",
+    description:
+      "למעלה מ-5,000 לקוחות מרוצים עם דירוג 4.9 כוכבים. בדקו בעצמכם ב-Google.",
+  },
+  {
+    icon: Crosshair,
+    stat: "מדויק",
+    title: "חיתוך לפי רכב",
+    description:
+      "כל ציפוי נחתך במדויק לדגם הרכב שלכם — ללא קיצורי דרך, ללא שאריות, התאמה מושלמת.",
+  },
+];
+
+const DEFAULTS = {
   heading: "למה TOP ציפויים?",
   subheading: "אלפי לקוחות מרכז הארץ כבר סומכים עלינו",
-  items: [
-    {
-      icon: Clock,
-      stat: "12+",
-      title: "שנות ניסיון בשטח",
-      description:
-        "מעל עשור בפתח תקווה והמרכז. אלפי התקנות על טויוטה, מיצובישי, פורד ועוד — אנחנו מכירים כל רכב.",
-    },
-    {
-      icon: Shield,
-      stat: "100%",
-      title: "אחריות מלאה",
-      description:
-        "אחריות על חומרים ועבודה בכל התקנה. משהו לא בסדר? אנחנו מטפלים — בלי שאלות.",
-    },
-    {
-      icon: Award,
-      stat: "4.9",
-      title: "דירוג ב-Google",
-      description:
-        "למעלה מ-5,000 לקוחות מרוצים עם דירוג 4.9 כוכבים. בדקו בעצמכם ב-Google.",
-    },
-    {
-      icon: Crosshair,
-      stat: "מדויק",
-      title: "חיתוך לפי רכב",
-      description:
-        "כל ציפוי נחתך במדויק לדגם הרכב שלכם — ללא קיצורי דרך, ללא שאריות, התאמה מושלמת.",
-    },
-  ],
 };
 
 const EASE_SMOOTH: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -67,26 +76,38 @@ const cardVariants = {
 
 interface WhyUsProps {
   variant?: "grid" | "list";
+  content?: WhyUsContent | null;
 }
 
-export function WhyUs({ variant = "grid" }: WhyUsProps) {
+export function WhyUs({ variant = "grid", content }: WhyUsProps) {
+  const c = { ...DEFAULTS, ...content };
+
+  // Resolve items: use DB items with icon lookup, or fall back to hardcoded
+  const items: WhyUsItemResolved[] = content?.items?.length
+    ? content.items.map((item) => ({
+        icon: ICON_MAP[item.iconName] ?? Star,
+        stat: item.stat,
+        title: item.title,
+        description: item.description,
+      }))
+    : DEFAULT_ITEMS;
   return (
     <section className="section-spacing" aria-labelledby="why-us-heading">
       <div className="container-site">
         {/* Section header */}
         <div className="text-center mb-12 md:mb-16">
           <h2 id="why-us-heading" className="text-h2 text-brand-white mb-4">
-            {WHY_US_CONTENT.heading}
+            {c.heading}
           </h2>
           <p className="text-text-secondary text-lg max-w-xl mx-auto">
-            {WHY_US_CONTENT.subheading}
+            {c.subheading}
           </p>
         </div>
 
         {variant === "list" ? (
           /* List variant — vertical full-width */
           <div className="max-w-3xl mx-auto space-y-4">
-            {WHY_US_CONTENT.items.map((item, index) => (
+            {items.map((item, index) => (
               <motion.article
                 key={item.title}
                 custom={index}
@@ -118,7 +139,7 @@ export function WhyUs({ variant = "grid" }: WhyUsProps) {
         ) : (
           /* Grid variant (default) */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-6">
-            {WHY_US_CONTENT.items.map((item, index) => (
+            {items.map((item, index) => (
               <motion.article
                 key={item.title}
                 custom={index}
