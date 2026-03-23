@@ -32,9 +32,7 @@ interface FeaturedProductsProps {
 }
 
 export function FeaturedProducts({ products, variant = "grid" }: FeaturedProductsProps) {
-  const featuredProducts = products
-    .sort((a, b) => b.purchasesThisMonth - a.purchasesThisMonth)
-    .slice(0, 6);
+  const featuredProducts = products.slice(0, 6);
   return (
     <section className="section-spacing" aria-labelledby="featured-heading">
       <div className="container-site">

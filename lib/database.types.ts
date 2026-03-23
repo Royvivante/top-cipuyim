@@ -781,6 +781,7 @@ export type Database = {
           short_description: string
           sku: string
           slug: string
+          sort_order: number
           stock: number
           tags: string[]
           updated_at: string
@@ -808,6 +809,7 @@ export type Database = {
           short_description?: string
           sku: string
           slug: string
+          sort_order?: number
           stock?: number
           tags?: string[]
           updated_at?: string
@@ -835,6 +837,7 @@ export type Database = {
           short_description?: string
           sku?: string
           slug?: string
+          sort_order?: number
           stock?: number
           tags?: string[]
           updated_at?: string

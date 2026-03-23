@@ -47,6 +47,7 @@ interface ProductFormData {
   isBestSeller: boolean;
   isNew: boolean;
   isVisible: boolean;
+  sortOrder: number;
   seoTitle: string;
   seoDescription: string;
   images: ImageItem[];
@@ -63,7 +64,7 @@ const EMPTY_FORM: ProductFormData = {
   name: "", slug: "", shortDescription: "", fullDescription: "",
   price: 0, salePrice: null, stock: 0, categoryId: "", brand: "",
   requiresInstallation: false, deliveryDays: "3-5 ימי עסקים", sku: "",
-  tags: [], isBestSeller: false, isNew: true, isVisible: true,
+  tags: [], isBestSeller: false, isNew: true, isVisible: true, sortOrder: 0,
   seoTitle: "", seoDescription: "", images: [], vehicleCompatibility: [],
 };
 
@@ -256,7 +257,7 @@ export function ProductWizard({ categories, vehicleMakes, vehicleModels }: Produ
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-xs text-white/50">מלאי</label>
               <input type="number" value={form.stock} onChange={(e) => set("stock", Number(e.target.value))} dir="ltr" className={inputClass} min={0} />
@@ -265,9 +266,16 @@ export function ProductWizard({ categories, vehicleMakes, vehicleModels }: Produ
               <label className="text-xs text-white/50">SKU</label>
               <input type="text" value={form.sku} onChange={(e) => set("sku", e.target.value)} dir="ltr" className={inputClass} />
             </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-xs text-white/50">מותג</label>
               <input type="text" value={form.brand} onChange={(e) => set("brand", e.target.value)} className={inputClass} />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs text-white/50">סדר הצגה</label>
+              <input type="number" value={form.sortOrder} onChange={(e) => set("sortOrder", Number(e.target.value))} dir="ltr" className={inputClass} min={0} />
             </div>
           </div>
 

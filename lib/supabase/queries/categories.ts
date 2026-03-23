@@ -30,7 +30,7 @@ export async function getCategories(): Promise<Category[]> {
     .from("categories")
     .select("id, name, slug, description, image_path")
     .eq("is_deleted", false)
-    .order("created_at", { ascending: true });
+    .order("sort_order", { ascending: true });
 
   if (catError || !categories) {
     console.error("getCategories error:", catError);

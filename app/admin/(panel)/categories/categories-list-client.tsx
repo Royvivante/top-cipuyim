@@ -10,11 +10,13 @@ import {
   Loader2,
   Trash2,
   FileText,
-  ArrowUpDown,
+  ChevronUp,
+  ChevronDown,
 } from "lucide-react";
 import {
   toggleCategoryVisibility,
   deleteCategory,
+  moveCategoryOrder,
 } from "@/lib/actions/categories";
 import { useRouter } from "next/navigation";
 import { getImageUrl } from "@/lib/utils/image";
@@ -43,6 +45,7 @@ export function CategoriesListClient({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [movingId, setMovingId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     if (!search.trim()) return categories;
@@ -74,6 +77,13 @@ export function CategoriesListClient({
     setConfirmDeleteId(null);
     setDeletingId(null);
     router.refresh();
+  }
+
+  async function handleMove(id: string, direction: "up" | "down") {
+    setMovingId(id);
+    await moveCategoryOrder(id, direction);
+    router.refresh();
+    setMovingId(null);
   }
 
   return (
@@ -131,11 +141,8 @@ export function CategoriesListClient({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-white/10 bg-white/5">
-                <th className="text-right px-4 py-3 font-medium text-white/50 w-12">
-                  <span className="inline-flex items-center gap-1">
-                    <ArrowUpDown className="w-3 h-3" />
-                    סדר
-                  </span>
+                <th className="text-center px-2 py-3 font-medium text-white/50 w-20">
+                  סדר
                 </th>
                 <th className="text-right px-4 py-3 font-medium text-white/50">
                   תמונה
@@ -177,11 +184,29 @@ export function CategoriesListClient({
                       key={cat.id}
                       className="border-b border-white/5 hover:bg-white/[0.03] transition-colors"
                     >
-                      {/* Sort order */}
-                      <td className="px-4 py-3">
-                        <span className="text-xs font-mono text-white/30 bg-white/5 px-2 py-1 rounded">
-                          {cat.sort_order}
-                        </span>
+                      {/* Sort order with reorder buttons */}
+                      <td className="px-2 py-3">
+                        <div className="flex items-center justify-center gap-1">
+                          <button
+                            onClick={() => handleMove(cat.id, "up")}
+                            disabled={movingId === cat.id || filtered.indexOf(cat) === 0}
+                            className="p-0.5 rounded hover:bg-white/10 disabled:opacity-20 transition-colors"
+                            title="הזז למעלה"
+                          >
+                            <ChevronUp className="w-4 h-4 text-white/50" />
+                          </button>
+                          <span className="text-xs font-mono text-white/30 min-w-[20px] text-center">
+                            {cat.sort_order}
+                          </span>
+                          <button
+                            onClick={() => handleMove(cat.id, "down")}
+                            disabled={movingId === cat.id || filtered.indexOf(cat) === filtered.length - 1}
+                            className="p-0.5 rounded hover:bg-white/10 disabled:opacity-20 transition-colors"
+                            title="הזז למטה"
+                          >
+                            <ChevronDown className="w-4 h-4 text-white/50" />
+                          </button>
+                        </div>
                       </td>
 
                       {/* Image thumbnail */}

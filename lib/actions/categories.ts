@@ -191,6 +191,54 @@ export async function toggleCategoryVisibility(
   return { success: true };
 }
 
+// ── Move Sort Order (up/down) ──
+
+export async function moveCategoryOrder(
+  id: string,
+  direction: "up" | "down"
+): Promise<SimpleResult> {
+  const { supabase, userId, error: authError } = await verifyAdmin();
+  if (!supabase) return { success: false, error: authError };
+
+  const { data: cats, error: fetchError } = await supabase
+    .from("categories")
+    .select("id, sort_order")
+    .eq("is_deleted", false)
+    .order("sort_order", { ascending: true });
+
+  if (fetchError || !cats) {
+    console.error("moveCategoryOrder fetch error:", fetchError);
+    return { success: false, error: "שגיאה בטעינת הקטגוריות" };
+  }
+
+  const currentIdx = cats.findIndex((c) => c.id === id);
+  if (currentIdx === -1) return { success: false, error: "קטגוריה לא נמצאה" };
+
+  const swapIdx = direction === "up" ? currentIdx - 1 : currentIdx + 1;
+  if (swapIdx < 0 || swapIdx >= cats.length) return { success: true };
+
+  const current = cats[currentIdx];
+  const swap = cats[swapIdx];
+
+  const { error: err1 } = await supabase
+    .from("categories")
+    .update({ sort_order: swap.sort_order })
+    .eq("id", current.id);
+  const { error: err2 } = await supabase
+    .from("categories")
+    .update({ sort_order: current.sort_order })
+    .eq("id", swap.id);
+
+  if (err1 || err2) {
+    console.error("moveCategoryOrder swap error:", err1, err2);
+    return { success: false, error: "שגיאה בשינוי הסדר" };
+  }
+
+  await logAction(supabase, userId, "reorder", "categories", id);
+  revalidateCategories();
+  return { success: true };
+}
+
 // ── Update Sort Order ──
 
 export async function updateCategorySortOrder(

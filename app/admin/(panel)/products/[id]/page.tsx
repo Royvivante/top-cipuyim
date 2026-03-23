@@ -102,6 +102,7 @@ export default async function EditProductPage({
     isBestSeller: product.is_best_seller,
     isNew: product.is_new,
     isVisible: product.is_visible,
+    sortOrder: product.sort_order ?? 0,
     seoTitle: product.seo_title ?? "",
     seoDescription: product.seo_description ?? "",
     images,
