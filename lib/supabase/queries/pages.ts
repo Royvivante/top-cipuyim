@@ -1,21 +1,15 @@
 import { getSupabase } from "./helpers";
+import type { TypedPageSection, LegacyPageSection } from "@/lib/cms/section-types";
 
 export interface StaticPage {
   id: string;
   title: string;
   slug: string;
-  content: { sections: PageSectionData[] };
+  content: { sections: TypedPageSection[] };
   seoTitle: string | null;
   seoDescription: string | null;
   isPublished: boolean;
   updatedAt: string;
-}
-
-export interface PageSectionData {
-  title?: string;
-  content?: string;
-  items?: string[];
-  suffix?: string;
 }
 
 export async function getPublishedPage(
@@ -62,6 +56,10 @@ export async function getAllPageSlugs(): Promise<string[]> {
   return (data ?? []).map((row) => row.slug);
 }
 
+// ── Backward-compatible mapper ──
+// Old format: { sections: [{ title, content, items, suffix }] }
+// New format: { sections: [{ id, type, content: {...} }] }
+
 function mapRow(row: {
   id: string;
   title: string;
@@ -73,13 +71,35 @@ function mapRow(row: {
   updated_at: string;
 }): StaticPage {
   const raw = row.content as Record<string, unknown> | null;
-  const sections = Array.isArray(raw?.sections) ? raw.sections : [];
+  const rawSections = Array.isArray(raw?.sections) ? raw.sections : [];
+
+  const sections: TypedPageSection[] = rawSections.map(
+    (s: Record<string, unknown>, idx: number) => {
+      // New format — has `type` field
+      if (typeof s.type === "string" && typeof s.id === "string") {
+        return s as unknown as TypedPageSection;
+      }
+
+      // Legacy format — convert to "text" section
+      const legacy = s as unknown as LegacyPageSection;
+      return {
+        id: `legacy-${idx}`,
+        type: "text" as const,
+        content: {
+          title: legacy.title ?? "",
+          content: legacy.content ?? "",
+          items: legacy.items ?? [],
+          suffix: legacy.suffix ?? "",
+        },
+      };
+    }
+  );
 
   return {
     id: row.id,
     title: row.title,
     slug: row.slug,
-    content: { sections: sections as PageSectionData[] },
+    content: { sections },
     seoTitle: row.seo_title,
     seoDescription: row.seo_description,
     isPublished: row.is_published,

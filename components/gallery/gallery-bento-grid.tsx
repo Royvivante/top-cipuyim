@@ -7,9 +7,10 @@ import type { GalleryItem } from "@/lib/supabase/queries/gallery";
 interface GalleryBentoGridProps {
   items: GalleryItem[];
   onItemClick: (index: number) => void;
+  emptyStateText?: string;
 }
 
-export function GalleryBentoGrid({ items, onItemClick }: GalleryBentoGridProps) {
+export function GalleryBentoGrid({ items, onItemClick, emptyStateText }: GalleryBentoGridProps) {
   if (items.length === 0) {
     return (
       <div className="container-site py-20 text-center">
@@ -20,7 +21,7 @@ export function GalleryBentoGrid({ items, onItemClick }: GalleryBentoGridProps) 
             </svg>
           </div>
           <p className="text-text-secondary text-lg">
-            אין פריטים להצגה בקטגוריה זו
+            {emptyStateText || "אין פריטים להצגה בקטגוריה זו"}
           </p>
         </div>
       </div>

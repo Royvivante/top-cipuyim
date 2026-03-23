@@ -180,14 +180,17 @@ export type NavLinkInput = z.infer<typeof navLinkSchema>;
 
 // ── Static Pages ──
 
-const pageSectionSchema = z.object({
-  title: z.string().default(""),
-  content: z.string().default(""),
-  items: z.array(z.string()).default([]),
-  suffix: z.string().default(""),
+/** New typed section: { id, type, content } */
+const typedSectionSchema = z.object({
+  id: z.string().min(1),
+  type: z.enum([
+    "text", "hero", "image", "cta", "faq",
+    "testimonials", "gallery", "two_columns",
+  ]),
+  content: z.record(z.string(), z.unknown()).default({}),
 });
 
-export type PageSection = z.infer<typeof pageSectionSchema>;
+export type TypedSectionInput = z.infer<typeof typedSectionSchema>;
 
 export const staticPageSchema = z.object({
   title: z.string().min(1, "כותרת חובה"),
@@ -197,7 +200,7 @@ export const staticPageSchema = z.object({
   seoDescription: z.string().default(""),
   isPublished: z.boolean(),
   content: z.object({
-    sections: z.array(pageSectionSchema).default([]),
+    sections: z.array(typedSectionSchema).default([]),
   }),
 });
 

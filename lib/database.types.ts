@@ -272,6 +272,24 @@ export type Database = {
         }
         Relationships: []
       }
+      gallery_page_config: {
+        Row: {
+          content: Json
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          content?: Json
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          content?: Json
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       section_templates: {
         Row: {
           id: string

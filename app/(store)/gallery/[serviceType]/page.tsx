@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getGalleryItemsByService } from "@/lib/supabase/queries/gallery";
+import { getGalleryPageConfig } from "@/lib/supabase/queries/gallery-config";
 import { GalleryClient } from "../gallery-client";
 
-const SERVICE_META: Record<
+const VALID_TYPES = ["ppf", "tinting", "ceramic", "wrapping", "accessories"];
+
+// Fallback service meta if not configured in DB
+const FALLBACK_META: Record<
   string,
   { badge: string; title: string; subtitle: string; seoTitle: string; seoDescription: string }
 > = {
@@ -12,39 +16,37 @@ const SERVICE_META: Record<
     title: "עבודות PPF",
     subtitle: "הגנה שקופה על צבע הרכב — ציפוי PPF ברמה הגבוהה ביותר עם אחריות מלאה",
     seoTitle: "עבודות PPF | TOP ציפויים",
-    seoDescription: "גלריית עבודות ציפוי PPF של TOP ציפויים — הגנה שקופה על צבע הרכב. צפו בתוצאות לפני ואחרי.",
+    seoDescription: "גלריית עבודות ציפוי PPF של TOP ציפויים — הגנה שקופה על צבע הרכב.",
   },
   tinting: {
     badge: "חלונות כהים",
     title: "עבודות חלונות כהים",
     subtitle: "התקנת פילם חלונות כהים לרכב — הגנה מקרני UV, פרטיות ומראה יוקרתי",
     seoTitle: "חלונות כהים לרכב | TOP ציפויים",
-    seoDescription: "גלריית עבודות חלונות כהים של TOP ציפויים — פילם חלונות באיכות גבוהה עם אחריות.",
+    seoDescription: "גלריית עבודות חלונות כהים של TOP ציפויים.",
   },
   ceramic: {
     badge: "ציפוי קרמי",
     title: "עבודות ציפוי קרמי",
     subtitle: "ציפוי קרמי מתקדם לרכב — ברק עמוק, הגנה לאורך זמן ותחזוקה קלה",
     seoTitle: "ציפוי קרמי לרכב | TOP ציפויים",
-    seoDescription: "גלריית עבודות ציפוי קרמי של TOP ציפויים — ברק מושלם והגנה מתקדמת לצבע הרכב.",
+    seoDescription: "גלריית עבודות ציפוי קרמי של TOP ציפויים.",
   },
   wrapping: {
     badge: "ראפינג",
     title: "עבודות ראפינג",
     subtitle: "עטיפת רכב מלאה או חלקית — שינוי צבע, מגן צבע ועיצוב אישי",
     seoTitle: "ראפינג לרכב | TOP ציפויים",
-    seoDescription: "גלריית עבודות ראפינג של TOP ציפויים — עטיפת רכב מקצועית בצבעים וטקסטורות מגוונות.",
+    seoDescription: "גלריית עבודות ראפינג של TOP ציפויים.",
   },
   accessories: {
     badge: "אביזרים",
     title: "אביזרים לרכב",
     subtitle: "מגוון אביזרים איכותיים לרכב — שדרגו את הרכב שלכם עם TOP ציפויים",
     seoTitle: "אביזרים לרכב | TOP ציפויים",
-    seoDescription: "גלריית אביזרים לרכב של TOP ציפויים — אביזרים איכותיים להגנה ועיצוב הרכב.",
+    seoDescription: "גלריית אביזרים לרכב של TOP ציפויים.",
   },
 };
-
-const VALID_TYPES = Object.keys(SERVICE_META);
 
 export function generateStaticParams() {
   return VALID_TYPES.map((serviceType) => ({ serviceType }));
@@ -56,7 +58,8 @@ export async function generateMetadata({
   params: Promise<{ serviceType: string }>;
 }): Promise<Metadata> {
   const { serviceType } = await params;
-  const meta = SERVICE_META[serviceType];
+  const config = await getGalleryPageConfig();
+  const meta = config.serviceMeta[serviceType] || FALLBACK_META[serviceType];
   if (!meta) return {};
 
   return {
@@ -76,18 +79,23 @@ export default async function ServiceGalleryPage({
     notFound();
   }
 
-  const meta = SERVICE_META[serviceType];
-  const items = await getGalleryItemsByService(serviceType as "ppf" | "tinting" | "ceramic" | "wrapping" | "accessories");
+  const [items, config] = await Promise.all([
+    getGalleryItemsByService(serviceType as "ppf" | "tinting" | "ceramic" | "wrapping" | "accessories"),
+    getGalleryPageConfig(),
+  ]);
+
+  const meta = config.serviceMeta[serviceType] || FALLBACK_META[serviceType];
 
   return (
     <GalleryClient
       items={items}
+      config={config}
       initialFilter={serviceType as "ppf" | "tinting" | "ceramic" | "wrapping" | "accessories"}
-      heroProps={{
+      heroProps={meta ? {
         badge: meta.badge,
         title: meta.title,
         subtitle: meta.subtitle,
-      }}
+      } : undefined}
       hideFilterBar
     />
   );
