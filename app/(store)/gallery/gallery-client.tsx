@@ -6,6 +6,7 @@ import { GalleryStats } from "@/components/gallery/gallery-stats";
 import { GalleryFilterBar } from "@/components/gallery/gallery-filter-bar";
 import { GalleryBentoGrid } from "@/components/gallery/gallery-bento-grid";
 import { GalleryLightbox } from "@/components/gallery/gallery-lightbox";
+import { AdminEditButton } from "@/components/admin/admin-edit-button";
 import type { GalleryItem } from "@/lib/supabase/queries/gallery";
 import type { ServiceType } from "@/lib/validations";
 
@@ -47,7 +48,8 @@ export function GalleryClient({
   }
 
   return (
-    <>
+    <div className="relative">
+      <AdminEditButton href="/admin/gallery" label="ניהול גלריה" />
       <GalleryHero {...heroProps} />
       <GalleryStats />
       {!hideFilterBar && (
@@ -64,6 +66,6 @@ export function GalleryClient({
         onClose={() => setLightboxIndex(null)}
         onNavigate={setLightboxIndex}
       />
-    </>
+    </div>
   );
 }

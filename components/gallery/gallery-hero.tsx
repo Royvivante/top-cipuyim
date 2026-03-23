@@ -10,7 +10,7 @@ interface GalleryHeroProps {
 }
 
 export function GalleryHero({
-  badge = "הגלריה שלנו",
+  badge = "הפורטפוליו שלנו",
   title = "העבודות שלנו",
   subtitle = "כל פרויקט הוא יצירה — PPF, חלונות כהים, ציפוי קרמי וראפינג ברמה הגבוהה ביותר",
 }: GalleryHeroProps) {
@@ -25,7 +25,7 @@ export function GalleryHero({
   return (
     <section
       ref={ref}
-      className="relative h-[60vh] min-h-[400px] max-h-[600px] overflow-hidden flex items-center justify-center"
+      className="relative h-[55vh] min-h-[380px] max-h-[550px] overflow-hidden flex items-center justify-center"
     >
       {/* Parallax background */}
       <motion.div
@@ -38,13 +38,13 @@ export function GalleryHero({
           backgroundSize: "60px 60px",
         }} />
         {/* Radial glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-brand-orange/5 rounded-full blur-[120px]" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-brand-orange/8 rounded-full blur-[150px]" />
       </motion.div>
 
       {/* Content */}
       <motion.div className="relative z-10 text-center px-4" style={{ opacity }}>
         <motion.span
-          className="inline-block bg-brand-orange/15 text-brand-orange text-sm font-bold px-5 py-2 rounded-full mb-6"
+          className="inline-block bg-brand-orange/15 text-brand-orange text-sm font-bold px-5 py-2 rounded-full mb-6 border border-brand-orange/20"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.1 }}
@@ -62,7 +62,7 @@ export function GalleryHero({
         </motion.h1>
 
         <motion.p
-          className="text-text-secondary text-lg md:text-xl max-w-2xl mx-auto"
+          className="text-text-secondary text-lg md:text-xl max-w-2xl mx-auto leading-relaxed"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.35 }}

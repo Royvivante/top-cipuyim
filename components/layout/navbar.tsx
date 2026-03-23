@@ -20,7 +20,7 @@ export interface NavbarProps {
 const INFO_LINKS = [
   { label: "אודות", href: "/about" },
   { label: "שירותים", href: "/services" },
-  { label: "גלריה", href: "/gallery" },
+  { label: "פורטפוליו", href: "/gallery" },
   { label: "צור קשר", href: "/contact" },
   { label: "שאלות נפוצות", href: "/faq" },
 ];
@@ -114,6 +114,18 @@ export function Navbar({ categories, siteNameHe }: NavbarProps) {
               </Link>
             );
           })}
+          <Link
+            href="/gallery"
+            aria-current={pathname.startsWith("/gallery") ? "page" : undefined}
+            className={cn(
+              "px-3 py-2 text-sm rounded-lg transition-colors duration-150",
+              pathname.startsWith("/gallery")
+                ? "text-brand-orange font-semibold"
+                : "text-text-secondary hover:text-brand-orange"
+            )}
+          >
+            פורטפוליו
+          </Link>
         </nav>
 
         {/* Actions */}

@@ -2,7 +2,7 @@
 
 import { useRef, useEffect, useState } from "react";
 import { motion, useInView, animate } from "framer-motion";
-import { Camera, Calendar, Star } from "lucide-react";
+import { Camera, Calendar, Star, Award } from "lucide-react";
 
 interface StatItem {
   icon: React.ReactNode;
@@ -15,6 +15,7 @@ const STATS: StatItem[] = [
   { icon: <Camera className="w-5 h-5" />, value: 500, suffix: "+", label: "פרויקטים שהושלמו" },
   { icon: <Calendar className="w-5 h-5" />, value: 8, suffix: "+", label: "שנות ניסיון" },
   { icon: <Star className="w-5 h-5" />, value: 4.9, suffix: "", label: "דירוג ממוצע" },
+  { icon: <Award className="w-5 h-5" />, value: 100, suffix: "%", label: "שביעות רצון" },
 ];
 
 function AnimatedCounter({ value, suffix, inView }: { value: number; suffix: string; inView: boolean }) {
@@ -47,17 +48,17 @@ export function GalleryStats() {
   return (
     <motion.div
       ref={ref}
-      className="container-site py-10"
+      className="container-site py-12"
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-60px" }}
       transition={{ duration: 0.5 }}
     >
-      <div className="grid grid-cols-3 gap-4 md:gap-8 max-w-2xl mx-auto">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8 max-w-3xl mx-auto">
         {STATS.map((stat, i) => (
           <motion.div
             key={stat.label}
-            className="text-center space-y-2"
+            className="text-center space-y-2 p-4 rounded-2xl bg-white/[0.03] border border-white/5"
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
