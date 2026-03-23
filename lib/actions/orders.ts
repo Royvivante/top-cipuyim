@@ -43,7 +43,12 @@ function revalidateStock() {
 
 export async function createOrder(
   customerInput: CheckoutInput,
-  items: CartItemInput[]
+  items: CartItemInput[],
+  couponCode?: string,
+  discountAmount?: number,
+  utmSource?: string,
+  utmMedium?: string,
+  utmCampaign?: string
 ): Promise<CreateOrderResult | CreateOrderError> {
   const parsed = validate(checkoutSchema, customerInput);
   if (!parsed.success) return { success: false, error: parsed.error };
@@ -93,8 +98,12 @@ export async function createOrder(
     };
   });
 
-  const total = orderItems.reduce((sum, i) => sum + i.lineTotal, 0);
+  const subtotal = orderItems.reduce((sum, i) => sum + i.lineTotal, 0);
   const itemCount = orderItems.reduce((sum, i) => sum + i.quantity, 0);
+
+  // Apply discount
+  const validDiscount = discountAmount && discountAmount > 0 ? Math.min(discountAmount, subtotal) : 0;
+  const total = subtotal - validDiscount;
 
   // Generate order number
   const { data: orderNumResult, error: seqError } = await supabase.rpc(
@@ -120,7 +129,12 @@ export async function createOrder(
       total,
       item_count: itemCount,
       payment_status: "pending",
-      server_total: total,
+      server_total: subtotal,
+      coupon_code: couponCode || null,
+      discount_amount: validDiscount,
+      utm_source: utmSource || null,
+      utm_medium: utmMedium || null,
+      utm_campaign: utmCampaign || null,
     })
     .select("id")
     .single();
@@ -206,6 +220,13 @@ export async function createOrder(
       payment_amount: total,
     })
     .eq("id", order.id);
+
+  // Increment coupon usage if applied
+  if (couponCode) {
+    await supabase.rpc("increment_coupon_usage", {
+      coupon_code_input: couponCode,
+    });
+  }
 
   revalidateOrders();
 
@@ -496,6 +517,170 @@ export async function cancelOrder(orderId: string): Promise<SimpleResult> {
   });
 
   await logAction(supabase, userId, "cancel", "orders", orderId);
+  revalidateOrders();
+  revalidateStock();
+  return { success: true };
+}
+
+// ── Admin: Capture Authorized Payment ──
+
+export async function captureOrderPayment(orderId: string): Promise<SimpleResult> {
+  const { supabase, userId, error: authError } = await verifyAdmin();
+  if (!supabase) return { success: false, error: authError };
+
+  const { data: order, error: fetchError } = await supabase
+    .from("orders")
+    .select("id, payment_status, stripe_payment_intent_id, payment_provider")
+    .eq("id", orderId)
+    .single();
+
+  if (fetchError || !order) {
+    return { success: false, error: "הזמנה לא נמצאה" };
+  }
+
+  if (order.payment_status !== "authorized") {
+    return { success: false, error: "ההזמנה אינה במצב ממתין לחיוב" };
+  }
+
+  if (!order.stripe_payment_intent_id) {
+    return { success: false, error: "לא נמצא מזהה תשלום" };
+  }
+
+  const provider = getPaymentProvider();
+  if (!provider.capturePayment) {
+    return { success: false, error: "ספק התשלום אינו תומך בחיוב ידני" };
+  }
+
+  const captureResult = await provider.capturePayment(order.stripe_payment_intent_id);
+  if (!captureResult.success) {
+    return { success: false, error: captureResult.error ?? "שגיאה בחיוב" };
+  }
+
+  // Confirm reservations + update status
+  const { confirmReservations } = await import("@/lib/payments/stock-reservation");
+  await confirmReservations(supabase, orderId);
+
+  await supabase
+    .from("orders")
+    .update({
+      payment_status: "paid",
+      paid_at: new Date().toISOString(),
+    })
+    .eq("id", orderId);
+
+  await supabase.from("order_status_logs").insert({
+    order_id: orderId,
+    status: "paid",
+    note: "חיוב ידני בוצע בהצלחה",
+  });
+
+  // Send confirmation email
+  const { data: orderForEmail } = await supabase
+    .from("orders")
+    .select("order_number, customer_name, customer_email, total")
+    .eq("id", orderId)
+    .single();
+
+  if (orderForEmail?.customer_email) {
+    const { data: emailItems } = await supabase
+      .from("order_items")
+      .select("product_name, quantity, price, line_total")
+      .eq("order_id", orderId);
+
+    if (emailItems) {
+      const { orderConfirmationEmail } = await import("@/lib/email/templates");
+      const confirmation = orderConfirmationEmail({
+        orderNumber: orderForEmail.order_number,
+        customerName: orderForEmail.customer_name,
+        items: emailItems.map((i) => ({
+          name: i.product_name,
+          quantity: i.quantity,
+          price: i.price,
+          lineTotal: i.line_total,
+        })),
+        total: orderForEmail.total,
+      });
+      sendEmail({ to: orderForEmail.customer_email, ...confirmation });
+    }
+  }
+
+  await logAction(supabase, userId, "capture_payment", "orders", orderId);
+  revalidateOrders();
+  return { success: true };
+}
+
+// ── Admin: Cancel Authorized Payment ──
+
+export async function cancelOrderAuthorization(orderId: string): Promise<SimpleResult> {
+  const { supabase, userId, error: authError } = await verifyAdmin();
+  if (!supabase) return { success: false, error: authError };
+
+  const { data: order, error: fetchError } = await supabase
+    .from("orders")
+    .select("id, payment_status, stripe_payment_intent_id")
+    .eq("id", orderId)
+    .single();
+
+  if (fetchError || !order) {
+    return { success: false, error: "הזמנה לא נמצאה" };
+  }
+
+  if (order.payment_status !== "authorized") {
+    return { success: false, error: "ההזמנה אינה במצב מורשה" };
+  }
+
+  if (order.stripe_payment_intent_id) {
+    const provider = getPaymentProvider();
+    if (provider.cancelPayment) {
+      const cancelResult = await provider.cancelPayment(order.stripe_payment_intent_id);
+      if (!cancelResult.success) {
+        return { success: false, error: cancelResult.error ?? "שגיאה בביטול ההרשאה" };
+      }
+    }
+  }
+
+  // Release reservations + restore stock
+  await releaseReservations(supabase, orderId);
+
+  const { data: orderItems } = await supabase
+    .from("order_items")
+    .select("product_id, quantity")
+    .eq("order_id", orderId);
+
+  for (const item of orderItems ?? []) {
+    const { data: product } = await supabase
+      .from("products")
+      .select("stock")
+      .eq("id", item.product_id)
+      .single();
+
+    if (product) {
+      await supabase
+        .from("products")
+        .update({ stock: product.stock + item.quantity })
+        .eq("id", item.product_id);
+    }
+
+    await supabase.from("inventory_logs").insert({
+      product_id: item.product_id,
+      change: item.quantity,
+      reason: "auth_cancelled",
+      reference_id: orderId,
+    });
+  }
+
+  await supabase
+    .from("orders")
+    .update({ status: "cancelled", payment_status: "cancelled" })
+    .eq("id", orderId);
+
+  await supabase.from("order_status_logs").insert({
+    order_id: orderId,
+    status: "cancelled",
+    note: "הרשאת תשלום בוטלה — הכסף שוחרר ללקוח",
+  });
+
+  await logAction(supabase, userId, "cancel_auth", "orders", orderId);
   revalidateOrders();
   revalidateStock();
   return { success: true };

@@ -89,6 +89,93 @@ export type Database = {
         }
         Relationships: []
       }
+      coupons: {
+        Row: {
+          code: string
+          created_at: string | null
+          discount_type: string
+          discount_value: number
+          expires_at: string | null
+          id: string
+          is_active: boolean | null
+          max_uses: number | null
+          min_order_amount: number | null
+          starts_at: string | null
+          updated_at: string | null
+          used_count: number | null
+        }
+        Insert: {
+          code: string
+          created_at?: string | null
+          discount_type: string
+          discount_value: number
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          max_uses?: number | null
+          min_order_amount?: number | null
+          starts_at?: string | null
+          updated_at?: string | null
+          used_count?: number | null
+        }
+        Update: {
+          code?: string
+          created_at?: string | null
+          discount_type?: string
+          discount_value?: number
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          max_uses?: number | null
+          min_order_amount?: number | null
+          starts_at?: string | null
+          updated_at?: string | null
+          used_count?: number | null
+        }
+        Relationships: []
+      }
+      customers: {
+        Row: {
+          created_at: string | null
+          email: string | null
+          first_order_at: string | null
+          id: string
+          last_order_at: string | null
+          name: string | null
+          order_count: number | null
+          phone: string
+          tags: string[] | null
+          total_spent: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          email?: string | null
+          first_order_at?: string | null
+          id?: string
+          last_order_at?: string | null
+          name?: string | null
+          order_count?: number | null
+          phone: string
+          tags?: string[] | null
+          total_spent?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string | null
+          first_order_at?: string | null
+          id?: string
+          last_order_at?: string | null
+          name?: string | null
+          order_count?: number | null
+          phone?: string
+          tags?: string[] | null
+          total_spent?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       faqs: {
         Row: {
           answer: string
@@ -177,6 +264,7 @@ export type Database = {
         Row: {
           content: Json
           draft_content: Json | null
+          duplicated_from: string | null
           id: string
           is_published: boolean
           is_visible: boolean
@@ -188,6 +276,7 @@ export type Database = {
         Insert: {
           content?: Json
           draft_content?: Json | null
+          duplicated_from?: string | null
           id?: string
           is_published?: boolean
           is_visible?: boolean
@@ -199,6 +288,7 @@ export type Database = {
         Update: {
           content?: Json
           draft_content?: Json | null
+          duplicated_from?: string | null
           id?: string
           is_published?: boolean
           is_visible?: boolean
@@ -207,7 +297,15 @@ export type Database = {
           title?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "homepage_sections_duplicated_from_fkey"
+            columns: ["duplicated_from"]
+            isOneToOne: false
+            referencedRelation: "homepage_sections"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       inventory_logs: {
         Row: {
@@ -243,6 +341,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      media_library: {
+        Row: {
+          alt_text: string
+          created_at: string
+          file_size: number
+          filename: string
+          folder: string
+          id: string
+          mime_type: string
+          path: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          alt_text?: string
+          created_at?: string
+          file_size?: number
+          filename: string
+          folder?: string
+          id?: string
+          mime_type?: string
+          path: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          alt_text?: string
+          created_at?: string
+          file_size?: number
+          filename?: string
+          folder?: string
+          id?: string
+          mime_type?: string
+          path?: string
+          uploaded_by?: string | null
+        }
+        Relationships: []
       }
       nav_links: {
         Row: {
@@ -366,66 +500,87 @@ export type Database = {
       orders: {
         Row: {
           abandoned_at: string | null
+          coupon_code: string | null
           created_at: string | null
           customer_email: string | null
           customer_name: string
           customer_notes: string | null
           customer_phone: string
+          discount_amount: number | null
           id: string
           item_count: number
           order_number: string
           paid_at: string | null
           payment_amount: number | null
+          payment_mode: string | null
           payment_provider: string | null
           payment_session_id: string | null
           payment_status: string
           reminder_sent_at: string | null
           server_total: number | null
           status: string
+          stripe_payment_intent_id: string | null
           total: number
           updated_at: string | null
+          utm_campaign: string | null
+          utm_medium: string | null
+          utm_source: string | null
         }
         Insert: {
           abandoned_at?: string | null
+          coupon_code?: string | null
           created_at?: string | null
           customer_email?: string | null
           customer_name: string
           customer_notes?: string | null
           customer_phone: string
+          discount_amount?: number | null
           id?: string
           item_count: number
           order_number: string
           paid_at?: string | null
           payment_amount?: number | null
+          payment_mode?: string | null
           payment_provider?: string | null
           payment_session_id?: string | null
           payment_status?: string
           reminder_sent_at?: string | null
           server_total?: number | null
           status?: string
+          stripe_payment_intent_id?: string | null
           total: number
           updated_at?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
         }
         Update: {
           abandoned_at?: string | null
+          coupon_code?: string | null
           created_at?: string | null
           customer_email?: string | null
           customer_name?: string
           customer_notes?: string | null
           customer_phone?: string
+          discount_amount?: number | null
           id?: string
           item_count?: number
           order_number?: string
           paid_at?: string | null
           payment_amount?: number | null
+          payment_mode?: string | null
           payment_provider?: string | null
           payment_session_id?: string | null
           payment_status?: string
           reminder_sent_at?: string | null
           server_total?: number | null
           status?: string
+          stripe_payment_intent_id?: string | null
           total?: number
           updated_at?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
         }
         Relationships: []
       }
@@ -511,6 +666,42 @@ export type Database = {
           {
             foreignKeyName: "product_images_product_id_fkey"
             columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_upsells: {
+        Row: {
+          id: string
+          product_id: string
+          sort_order: number | null
+          upsell_product_id: string
+        }
+        Insert: {
+          id?: string
+          product_id: string
+          sort_order?: number | null
+          upsell_product_id: string
+        }
+        Update: {
+          id?: string
+          product_id?: string
+          sort_order?: number | null
+          upsell_product_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_upsells_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_upsells_upsell_product_id_fkey"
+            columns: ["upsell_product_id"]
             isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
@@ -937,6 +1128,10 @@ export type Database = {
       auto_cancel_expired_orders: { Args: never; Returns: number }
       available_stock: { Args: { p_product_id: string }; Returns: number }
       generate_order_number: { Args: never; Returns: string }
+      increment_coupon_usage: {
+        Args: { coupon_code_input: string }
+        Returns: undefined
+      }
       is_admin: { Args: never; Returns: boolean }
       mark_abandoned_orders: {
         Args: never
@@ -947,6 +1142,15 @@ export type Database = {
         }[]
       }
       release_expired_reservations: { Args: never; Returns: number }
+      upsert_customer: {
+        Args: {
+          p_email: string
+          p_name: string
+          p_order_total: number
+          p_phone: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

@@ -4,6 +4,7 @@ import {
   getProductBySlug,
   getRelatedProducts,
 } from "@/lib/supabase/queries/products";
+import { getProductUpsells } from "@/lib/supabase/queries/upsells";
 import { createStaticClient } from "@/lib/supabase/server";
 import { ProductDetailClient } from "./product-detail-client";
 
@@ -47,7 +48,10 @@ export default async function ProductPage({ params }: Props) {
   const product = await getProductBySlug(slug);
   if (!product) notFound();
 
-  const related = await getRelatedProducts(product, 4);
+  const [related, upsells] = await Promise.all([
+    getRelatedProducts(product, 4),
+    getProductUpsells(product.id),
+  ]);
   const effectivePrice = product.salePrice ?? product.price;
 
   // JSON-LD structured data for product
@@ -90,7 +94,7 @@ export default async function ProductPage({ params }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ProductDetailClient product={product} relatedProducts={related} />
+      <ProductDetailClient product={product} relatedProducts={related} upsellProducts={upsells} />
     </>
   );
 }

@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Phone, Mail, MapPin, Clock, Globe, Save, Check, Loader2 } from "lucide-react";
+import { Phone, Mail, MapPin, Clock, Globe, Save, Check, Loader2, Upload, Image as ImageIcon, Trash2 } from "lucide-react";
 import { updateSiteSettings } from "@/lib/actions/settings";
+import { MediaLibraryModal } from "@/app/admin/components/media-library-modal";
+import { getImageUrl } from "@/lib/utils/image";
 
 interface SettingsFormProps {
   settings: Record<string, unknown>;
@@ -14,12 +16,18 @@ export function SettingsForm({ settings }: SettingsFormProps) {
   const shipping = (settings.shipping as Record<string, unknown>) ?? {};
   const seo = (settings.seo as Record<string, unknown>) ?? {};
 
+  const branding = (settings.branding as Record<string, string>) ?? {};
+
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  const [mediaTarget, setMediaTarget] = useState<"logo" | "favicon" | null>(null);
 
   // Form state
   const [form, setForm] = useState({
+    logoPath: branding.logoPath ?? (settings.logoPath as string) ?? "",
+    faviconPath: branding.faviconPath ?? (settings.faviconPath as string) ?? "",
+    themePrimary: branding.themePrimary ?? (settings.themePrimary as string) ?? "#f97316",
     nameHe: (settings.nameHe as string) ?? "",
     name: (settings.name as string) ?? "",
     tagline: (settings.tagline as string) ?? "",
@@ -54,6 +62,14 @@ export function SettingsForm({ settings }: SettingsFormProps) {
     setError("");
 
     const payload = {
+      logoPath: form.logoPath,
+      faviconPath: form.faviconPath,
+      themePrimary: form.themePrimary,
+      branding: {
+        logoPath: form.logoPath,
+        faviconPath: form.faviconPath,
+        themePrimary: form.themePrimary,
+      },
       nameHe: form.nameHe,
       name: form.name,
       tagline: form.tagline,
@@ -100,6 +116,70 @@ export function SettingsForm({ settings }: SettingsFormProps) {
 
   return (
     <div className="space-y-6">
+      {/* Branding */}
+      <SettingsSection title="מיתוג">
+        <div className="px-4 py-3 space-y-4">
+          {/* Logo */}
+          <div className="space-y-1">
+            <label className="text-xs text-white/50 font-medium">לוגו</label>
+            <div className="flex items-center gap-3">
+              {form.logoPath ? (
+                <div className="flex items-center gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={getImageUrl(form.logoPath)} alt="Logo" className="h-10 w-auto bg-white/5 rounded px-2 py-1" />
+                  <button type="button" onClick={() => setMediaTarget("logo")} className="text-xs text-white/50 hover:text-white transition-colors">החלף</button>
+                  <button type="button" onClick={() => update("logoPath", "")} className="text-xs text-white/40 hover:text-red-400 transition-colors">הסר</button>
+                </div>
+              ) : (
+                <button type="button" onClick={() => setMediaTarget("logo")} className="inline-flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-3 py-2 text-xs text-white/60 transition-colors">
+                  <ImageIcon className="w-3 h-3" />
+                  בחר לוגו מספריה
+                </button>
+              )}
+            </div>
+          </div>
+          {/* Favicon */}
+          <div className="space-y-1">
+            <label className="text-xs text-white/50 font-medium">Favicon</label>
+            <div className="flex items-center gap-3">
+              {form.faviconPath ? (
+                <div className="flex items-center gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={getImageUrl(form.faviconPath)} alt="Favicon" className="h-8 w-8 bg-white/5 rounded" />
+                  <button type="button" onClick={() => setMediaTarget("favicon")} className="text-xs text-white/50 hover:text-white transition-colors">החלף</button>
+                  <button type="button" onClick={() => update("faviconPath", "")} className="text-xs text-white/40 hover:text-red-400 transition-colors">הסר</button>
+                </div>
+              ) : (
+                <button type="button" onClick={() => setMediaTarget("favicon")} className="inline-flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-3 py-2 text-xs text-white/60 transition-colors">
+                  <ImageIcon className="w-3 h-3" />
+                  בחר favicon מספריה
+                </button>
+              )}
+            </div>
+          </div>
+          {/* Primary color */}
+          <div className="space-y-1">
+            <label className="text-xs text-white/50 font-medium">צבע ראשי</label>
+            <div className="flex items-center gap-3">
+              <input
+                type="color"
+                value={form.themePrimary}
+                onChange={(e) => update("themePrimary", e.target.value)}
+                className="w-8 h-8 rounded border border-white/10 cursor-pointer bg-transparent"
+              />
+              <input
+                type="text"
+                value={form.themePrimary}
+                onChange={(e) => update("themePrimary", e.target.value)}
+                dir="ltr"
+                className="w-28 bg-transparent border-b border-white/10 focus:border-brand-orange text-sm text-white py-1 px-0 outline-none transition-colors font-mono"
+                placeholder="#f97316"
+              />
+            </div>
+          </div>
+        </div>
+      </SettingsSection>
+
       {/* General */}
       <SettingsSection title="כללי">
         <SettingsField label="שם האתר (עברית)" value={form.nameHe} onChange={(v) => update("nameHe", v)} />
@@ -111,7 +191,7 @@ export function SettingsForm({ settings }: SettingsFormProps) {
       {/* Contact */}
       <SettingsSection title="פרטי קשר">
         <SettingsField label="טלפון" value={form.phone} onChange={(v) => update("phone", v)} icon={Phone} dir="ltr" />
-        <SettingsField label="טלפון (raw)" value={form.phoneRaw} onChange={(v) => update("phoneRaw", v)} dir="ltr" />
+        <SettingsField label="טלפון (raw)" value={form.phoneRaw} onChange={(v) => update("phoneRaw", v)} dir="ltr" hint="פורמט בינלאומי, לדוגמה: +972507255522" />
         <SettingsField label="אימייל" value={form.email} onChange={(v) => update("email", v)} icon={Mail} dir="ltr" />
         <SettingsField label="כתובת" value={form.address} onChange={(v) => update("address", v)} icon={MapPin} />
         <SettingsField label="וואטסאפ" value={form.whatsappNumber} onChange={(v) => update("whatsappNumber", v)} dir="ltr" />
@@ -141,7 +221,7 @@ export function SettingsForm({ settings }: SettingsFormProps) {
 
       {/* SEO */}
       <SettingsSection title="SEO">
-        <SettingsField label="כותרת ברירת מחדל" value={form.seoDefaultTitle} onChange={(v) => update("seoDefaultTitle", v)} />
+        <SettingsField label="כותרת ברירת מחדל" value={form.seoDefaultTitle} onChange={(v) => update("seoDefaultTitle", v)} hint="כותרת שתוצג בתוצאות חיפוש של גוגל" />
         <SettingsField label="תיאור" value={form.seoDescription} onChange={(v) => update("seoDescription", v)} />
         <SettingsField label="כתובת קנונית" value={form.seoCanonicalUrl} onChange={(v) => update("seoCanonicalUrl", v)} dir="ltr" />
       </SettingsSection>
@@ -171,6 +251,17 @@ export function SettingsForm({ settings }: SettingsFormProps) {
           {saving ? "שומר..." : "שמור שינויים"}
         </button>
       </div>
+
+      <MediaLibraryModal
+        isOpen={!!mediaTarget}
+        onClose={() => setMediaTarget(null)}
+        onSelect={(path) => {
+          if (mediaTarget === "logo") update("logoPath", path);
+          else if (mediaTarget === "favicon") update("faviconPath", path);
+          setMediaTarget(null);
+        }}
+        folder="branding"
+      />
     </div>
   );
 }
@@ -193,20 +284,24 @@ interface SettingsFieldProps {
   icon?: React.ElementType;
   type?: string;
   dir?: "ltr" | "rtl";
+  hint?: string;
 }
 
-function SettingsField({ label, value, onChange, icon: Icon, type = "text", dir }: SettingsFieldProps) {
+function SettingsField({ label, value, onChange, icon: Icon, type = "text", dir, hint }: SettingsFieldProps) {
   return (
-    <div className="flex items-center gap-3 px-4 py-2.5">
-      {Icon && <Icon className="w-4 h-4 text-white/30 shrink-0" />}
-      <label className="text-sm text-white/50 w-36 shrink-0">{label}</label>
-      <input
-        type={type}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        dir={dir}
-        className="flex-1 bg-transparent border-b border-white/10 focus:border-brand-orange text-sm text-white py-1 px-0 outline-none transition-colors placeholder:text-white/20"
-      />
+    <div className="px-4 py-2.5">
+      <div className="flex items-center gap-3">
+        {Icon && <Icon className="w-4 h-4 text-white/30 shrink-0" />}
+        <label className="text-sm text-white/50 w-36 shrink-0">{label}</label>
+        <input
+          type={type}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          dir={dir}
+          className="flex-1 bg-transparent border-b border-white/10 focus:border-brand-orange text-sm text-white py-1 px-0 outline-none transition-colors placeholder:text-white/20"
+        />
+      </div>
+      {hint && <p className="text-[10px] text-white/30 mt-1 mr-[52px]">{hint}</p>}
     </div>
   );
 }

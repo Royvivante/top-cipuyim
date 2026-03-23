@@ -17,6 +17,10 @@ import {
   Navigation,
   Image as ImageIcon,
   LogOut,
+  Tag,
+  Users,
+  FolderArchive,
+  Activity,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
@@ -35,6 +39,8 @@ const NAV_SECTIONS = [
       { label: "מוצרים", href: "/admin/products", icon: Package },
       { label: "קטגוריות", href: "/admin/categories", icon: FolderOpen },
       { label: "הזמנות", href: "/admin/orders", icon: ClipboardList },
+      { label: "קופונים", href: "/admin/coupons", icon: Tag },
+      { label: "לקוחות", href: "/admin/customers", icon: Users },
     ],
   },
   {
@@ -44,6 +50,7 @@ const NAV_SECTIONS = [
       { label: "דפים סטטיים", href: "/admin/pages", icon: FileText },
       { label: "ניווט", href: "/admin/navigation", icon: Navigation },
       { label: "גלריה", href: "/admin/gallery", icon: ImageIcon },
+      { label: "ספריית מדיה", href: "/admin/media", icon: FolderArchive },
     ],
   },
   {
@@ -58,6 +65,7 @@ const NAV_SECTIONS = [
     label: "מערכת",
     items: [
       { label: "הגדרות", href: "/admin/settings", icon: Settings },
+      { label: "יומן פעילות", href: "/admin/activity", icon: Activity },
     ],
   },
 ];

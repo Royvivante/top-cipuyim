@@ -28,12 +28,17 @@ export interface AddToCartProduct {
 interface CartState {
   hasHydrated: boolean;
   items: CartItemSnapshot[];
+  couponCode: string | null;
+  discountAmount: number;
   addItem: (product: AddToCartProduct, quantity?: number) => void;
   removeItem: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
+  applyCoupon: (code: string, discountAmount: number) => void;
+  removeCoupon: () => void;
   getTotalItems: () => number;
   getTotalPrice: () => number;
+  getDiscountedTotal: () => number;
   getItemTotal: (productId: string) => number;
 }
 
@@ -42,6 +47,8 @@ export const useCartStore = create<CartState>()(
     (set, get) => ({
       hasHydrated: false,
       items: [],
+      couponCode: null,
+      discountAmount: 0,
 
       addItem: (product, quantity = 1) => {
         if (quantity <= 0) return;
@@ -105,7 +112,12 @@ export const useCartStore = create<CartState>()(
         }));
       },
 
-      clearCart: () => set({ items: [] }),
+      clearCart: () => set({ items: [], couponCode: null, discountAmount: 0 }),
+
+      applyCoupon: (code, discountAmount) =>
+        set({ couponCode: code, discountAmount }),
+
+      removeCoupon: () => set({ couponCode: null, discountAmount: 0 }),
 
       getTotalItems: () => {
         return get().items.reduce((sum, item) => sum + item.quantity, 0);
@@ -118,6 +130,11 @@ export const useCartStore = create<CartState>()(
         }, 0);
       },
 
+      getDiscountedTotal: () => {
+        const total = get().getTotalPrice();
+        return Math.max(0, total - get().discountAmount);
+      },
+
       getItemTotal: (productId) => {
         const item = get().items.find((i) => i.productId === productId);
         if (!item) return 0;
@@ -127,7 +144,11 @@ export const useCartStore = create<CartState>()(
     {
       name: "top-cipuyim-cart",
       skipHydration: true,
-      partialize: (state) => ({ items: state.items }),
+      partialize: (state) => ({
+        items: state.items,
+        couponCode: state.couponCode,
+        discountAmount: state.discountAmount,
+      }),
     }
   )
 );

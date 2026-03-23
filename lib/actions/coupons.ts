@@ -1,0 +1,185 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { verifyAdmin, logAction } from "./helpers";
+
+type SimpleResult = { success: boolean; error?: string };
+
+interface CouponInput {
+  code: string;
+  discountType: "percentage" | "fixed";
+  discountValue: number;
+  minOrderAmount?: number;
+  maxUses?: number | null;
+  startsAt?: string;
+  expiresAt?: string | null;
+  isActive?: boolean;
+}
+
+// ── Storefront: Validate coupon ──
+
+export async function validateCoupon(
+  code: string,
+  cartTotal: number
+): Promise<
+  | { valid: true; discountType: string; discountValue: number; discountAmount: number }
+  | { valid: false; error: string }
+> {
+  const supabase = await createClient();
+
+  const { data: coupon, error } = await supabase
+    .from("coupons")
+    .select("*")
+    .ilike("code", code.trim())
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (error || !coupon) {
+    return { valid: false, error: "קוד קופון לא תקין" };
+  }
+
+  const now = new Date();
+
+  if (coupon.starts_at && new Date(coupon.starts_at) > now) {
+    return { valid: false, error: "הקופון עדיין לא פעיל" };
+  }
+
+  if (coupon.expires_at && new Date(coupon.expires_at) < now) {
+    return { valid: false, error: "הקופון פג תוקף" };
+  }
+
+  if (coupon.max_uses != null && (coupon.used_count ?? 0) >= coupon.max_uses) {
+    return { valid: false, error: "הקופון מוצה" };
+  }
+
+  if (cartTotal < (coupon.min_order_amount ?? 0)) {
+    return {
+      valid: false,
+      error: `סכום מינימלי להזמנה: ₪${coupon.min_order_amount}`,
+    };
+  }
+
+  let discountAmount: number;
+  if (coupon.discount_type === "percentage") {
+    discountAmount = Math.round(cartTotal * coupon.discount_value / 100 * 100) / 100;
+  } else {
+    discountAmount = Math.min(coupon.discount_value, cartTotal);
+  }
+
+  return {
+    valid: true,
+    discountType: coupon.discount_type,
+    discountValue: coupon.discount_value,
+    discountAmount,
+  };
+}
+
+// ── Admin: CRUD ──
+
+export async function getCoupons() {
+  const { supabase, error: authError } = await verifyAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("coupons")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("getCoupons error:", error);
+    return [];
+  }
+
+  return data ?? [];
+}
+
+export async function getCoupon(id: string) {
+  const { supabase, error: authError } = await verifyAdmin();
+  if (!supabase) return null;
+
+  const { data, error } = await supabase
+    .from("coupons")
+    .select("*")
+    .eq("id", id)
+    .single();
+
+  if (error) return null;
+  return data;
+}
+
+export async function createCoupon(input: CouponInput): Promise<SimpleResult> {
+  const { supabase, userId, error: authError } = await verifyAdmin();
+  if (!supabase) return { success: false, error: authError };
+
+  const { error } = await supabase.from("coupons").insert({
+    code: input.code.trim().toUpperCase(),
+    discount_type: input.discountType,
+    discount_value: input.discountValue,
+    min_order_amount: input.minOrderAmount ?? 0,
+    max_uses: input.maxUses ?? null,
+    starts_at: input.startsAt || new Date().toISOString(),
+    expires_at: input.expiresAt || null,
+    is_active: input.isActive ?? true,
+  });
+
+  if (error) {
+    if (error.code === "23505") {
+      return { success: false, error: "קוד קופון כבר קיים" };
+    }
+    console.error("createCoupon error:", error);
+    return { success: false, error: error.message };
+  }
+
+  await logAction(supabase, userId, "create", "coupons", null, { code: input.code });
+  revalidatePath("/admin/coupons");
+  return { success: true };
+}
+
+export async function updateCoupon(
+  id: string,
+  input: Partial<CouponInput>
+): Promise<SimpleResult> {
+  const { supabase, userId, error: authError } = await verifyAdmin();
+  if (!supabase) return { success: false, error: authError };
+
+  const updateData: Record<string, unknown> = {};
+  if (input.code !== undefined) updateData.code = input.code.trim().toUpperCase();
+  if (input.discountType !== undefined) updateData.discount_type = input.discountType;
+  if (input.discountValue !== undefined) updateData.discount_value = input.discountValue;
+  if (input.minOrderAmount !== undefined) updateData.min_order_amount = input.minOrderAmount;
+  if (input.maxUses !== undefined) updateData.max_uses = input.maxUses;
+  if (input.startsAt !== undefined) updateData.starts_at = input.startsAt;
+  if (input.expiresAt !== undefined) updateData.expires_at = input.expiresAt;
+  if (input.isActive !== undefined) updateData.is_active = input.isActive;
+
+  const { error } = await supabase
+    .from("coupons")
+    .update(updateData)
+    .eq("id", id);
+
+  if (error) {
+    console.error("updateCoupon error:", error);
+    return { success: false, error: error.message };
+  }
+
+  await logAction(supabase, userId, "update", "coupons", id, updateData);
+  revalidatePath("/admin/coupons");
+  return { success: true };
+}
+
+export async function deleteCoupon(id: string): Promise<SimpleResult> {
+  const { supabase, userId, error: authError } = await verifyAdmin();
+  if (!supabase) return { success: false, error: authError };
+
+  const { error } = await supabase.from("coupons").delete().eq("id", id);
+
+  if (error) {
+    console.error("deleteCoupon error:", error);
+    return { success: false, error: error.message };
+  }
+
+  await logAction(supabase, userId, "delete", "coupons", id);
+  revalidatePath("/admin/coupons");
+  return { success: true };
+}

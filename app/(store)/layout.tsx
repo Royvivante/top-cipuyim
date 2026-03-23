@@ -9,6 +9,7 @@ import { CartDrawer } from "@/components/layout/cart-drawer";
 import { SearchOverlay } from "@/components/layout/search-overlay";
 import { AdminEditProvider } from "@/components/admin/admin-edit-context";
 import { AdminEditWrapper } from "@/components/admin/admin-edit-wrapper";
+import { AdminToolbar } from "@/components/admin/admin-toolbar";
 import { getCategories } from "@/lib/supabase/queries/categories";
 import { getSiteSettings } from "@/lib/supabase/queries/settings";
 
@@ -32,6 +33,7 @@ export default async function StoreLayout({
 
   return (
     <AdminEditProvider>
+      <AdminToolbar />
       <StoreHydration />
       <a href="#main-content" className="skip-to-content">
         דלג לתוכן הראשי
