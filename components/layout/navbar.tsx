@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { useCartStore } from "@/stores/cart-store";
 import { useUIStore } from "@/stores/ui-store";
 import { AdminEditButton } from "@/components/admin/admin-edit-button";
+import { useIsAdmin } from "@/components/admin/admin-edit-context";
 import type { Category } from "@/types/category";
 import type { NavLink } from "@/lib/supabase/queries/navigation";
 
@@ -21,6 +22,7 @@ export interface NavbarProps {
 
 export function Navbar({ categories, siteNameHe, headerLinks }: NavbarProps) {
   const pathname = usePathname();
+  const isAdmin = useIsAdmin();
 
   const NAV_LINKS = useMemo(
     () => categories.map((c) => ({ label: c.name, href: `/products?categories=${c.slug}` })),
@@ -63,8 +65,9 @@ export function Navbar({ categories, siteNameHe, headerLinks }: NavbarProps) {
   return (
     <header
       className={cn(
-        "fixed top-0 inset-x-0 z-50 transition-all duration-300",
-        scrolled ? "glass-dark h-16" : "h-20"
+        "fixed inset-x-0 z-50 transition-all duration-300 glass-dark",
+        scrolled ? "h-16" : "h-20",
+        isAdmin ? "top-10" : "top-0"
       )}
     >
       <AdminEditButton href="/admin/navigation" label="עריכת ניווט" />

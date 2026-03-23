@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { StoreHydration } from "@/components/layout/store-hydration";
 import { Navbar } from "@/components/layout/navbar";
+import { StoreMain } from "@/components/layout/store-main";
 import { Footer } from "@/components/layout/footer";
 import { WhatsAppFab } from "@/components/layout/whatsapp-fab";
 import { MobileActionBar } from "@/components/layout/mobile-action-bar";
@@ -47,7 +48,7 @@ export default async function StoreLayout({
         דלג לתוכן הראשי
       </a>
       <Navbar categories={categories} siteNameHe={settings.nameHe} headerLinks={headerLinks} />
-      <main id="main-content" className="pb-action-bar">{children}</main>
+      <StoreMain>{children}</StoreMain>
       <AdminEditWrapper editHref="/admin/settings" label="עריכת הגדרות">
         <Footer infoLinks={infoLinks} legalLinks={legalLinks} />
       </AdminEditWrapper>
