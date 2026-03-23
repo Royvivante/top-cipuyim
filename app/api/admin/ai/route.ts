@@ -2,9 +2,54 @@ import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@/lib/supabase/server";
 import { buildSystemPrompt } from "@/lib/ai/system-prompt";
-import type { SectionContext, AIResponse } from "@/lib/ai/types";
+import type { SectionContext, AIResponse, AIAction } from "@/lib/ai/types";
 
 const anthropic = new Anthropic();
+
+/** Extract JSON from text that may contain markdown fences or surrounding text */
+function extractJSON(text: string): string {
+  // Try stripping markdown fences first
+  let cleaned = text.replace(/```json\s*/g, "").replace(/```\s*/g, "").trim();
+
+  // If that doesn't start with {, find the first { and last }
+  if (!cleaned.startsWith("{")) {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start !== -1 && end !== -1 && end > start) {
+      cleaned = cleaned.slice(start, end + 1);
+    }
+  }
+
+  return cleaned;
+}
+
+/** Normalize AI actions so payload always has the right structure */
+function normalizeAction(raw: Record<string, unknown>): AIAction {
+  const type = (raw.type ?? raw.action ?? "update_content") as AIAction["type"];
+  const label = (raw.label ?? raw.description ?? "") as string;
+  const explanation = (raw.explanation ?? "") as string;
+  const confidence = typeof raw.confidence === "number" ? raw.confidence : 0.7;
+
+  let payload = (raw.payload ?? {}) as Record<string, unknown>;
+
+  // Normalize: sectionId might be at top level instead of in payload
+  if (raw.sectionId && !payload.sectionId) {
+    payload = { ...payload, sectionId: raw.sectionId };
+  }
+
+  // For update_content: "content" -> "updates" if needed
+  if (type === "update_content" && payload.content && !payload.updates) {
+    payload = { ...payload, updates: payload.content };
+  }
+
+  // For add_faq_items: ensure items is in payload
+  if ((type === "add_faq_items" || (raw.action === "generate_faq")) && raw.data) {
+    const data = raw.data as Record<string, unknown>;
+    if (data.items) payload = { ...payload, items: data.items };
+  }
+
+  return { type, label, explanation, confidence, payload };
+}
 
 export async function POST(req: Request) {
   // Verify admin
@@ -49,9 +94,15 @@ export async function POST(req: Request) {
     // Parse the JSON response
     let parsed: AIResponse;
     try {
-      // Strip any accidental markdown fences
-      const cleaned = text.replace(/```json\s*/g, "").replace(/```\s*/g, "").trim();
-      parsed = JSON.parse(cleaned);
+      const cleaned = extractJSON(text);
+      const raw = JSON.parse(cleaned) as Record<string, unknown>;
+
+      parsed = {
+        message: (raw.message ?? "") as string,
+        actions: Array.isArray(raw.actions)
+          ? (raw.actions as Record<string, unknown>[]).map(normalizeAction)
+          : [],
+      };
     } catch {
       // If parsing fails, return the raw text as a message with no actions
       parsed = { message: text, actions: [] };
