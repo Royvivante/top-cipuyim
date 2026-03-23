@@ -11,21 +11,15 @@ import { useCartStore } from "@/stores/cart-store";
 import { useUIStore } from "@/stores/ui-store";
 import { AdminEditButton } from "@/components/admin/admin-edit-button";
 import type { Category } from "@/types/category";
+import type { NavLink } from "@/lib/supabase/queries/navigation";
 
 export interface NavbarProps {
   categories: Category[];
   siteNameHe: string;
+  headerLinks: NavLink[];
 }
 
-const INFO_LINKS = [
-  { label: "אודות", href: "/about" },
-  { label: "שירותים", href: "/services" },
-  { label: "תיק העבודות שלנו", href: "/gallery" },
-  { label: "צור קשר", href: "/contact" },
-  { label: "שאלות נפוצות", href: "/faq" },
-];
-
-export function Navbar({ categories, siteNameHe }: NavbarProps) {
+export function Navbar({ categories, siteNameHe, headerLinks }: NavbarProps) {
   const pathname = usePathname();
 
   const NAV_LINKS = useMemo(
@@ -114,18 +108,28 @@ export function Navbar({ categories, siteNameHe }: NavbarProps) {
               </Link>
             );
           })}
-          <Link
-            href="/gallery"
-            aria-current={pathname.startsWith("/gallery") ? "page" : undefined}
-            className={cn(
-              "px-3 py-2 text-sm rounded-lg transition-colors duration-150",
-              pathname.startsWith("/gallery")
-                ? "text-brand-orange font-semibold"
-                : "text-text-secondary hover:text-brand-orange"
-            )}
-          >
-            תיק העבודות שלנו
-          </Link>
+          {headerLinks.map((link) => {
+            const isActive = pathname === link.href || pathname.startsWith(link.href + "/");
+            const Tag = link.isExternal ? "a" : Link;
+            const extraProps = link.isExternal
+              ? { href: link.href, target: link.target, rel: "noopener noreferrer" }
+              : { href: link.href };
+            return (
+              <Tag
+                key={link.href}
+                {...extraProps}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                  "px-3 py-2 text-sm rounded-lg transition-colors duration-150",
+                  isActive
+                    ? "text-brand-orange font-semibold"
+                    : "text-text-secondary hover:text-brand-orange"
+                )}
+              >
+                {link.label}
+              </Tag>
+            );
+          })}
         </nav>
 
         {/* Actions */}
@@ -248,12 +252,16 @@ export function Navbar({ categories, siteNameHe }: NavbarProps) {
           <p className="text-xs text-text-secondary font-medium uppercase tracking-widest mb-3 px-3">
             מידע
           </p>
-          {INFO_LINKS.map((link) => {
+          {headerLinks.map((link) => {
             const isActive = pathname === link.href;
+            const Tag = link.isExternal ? "a" : Link;
+            const extraProps = link.isExternal
+              ? { href: link.href, target: link.target, rel: "noopener noreferrer" }
+              : { href: link.href };
             return (
-              <Link
+              <Tag
                 key={link.href}
-                href={link.href}
+                {...extraProps}
                 onClick={() => setMenuOpen(false)}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
@@ -264,7 +272,7 @@ export function Navbar({ categories, siteNameHe }: NavbarProps) {
                 )}
               >
                 {link.label}
-              </Link>
+              </Tag>
             );
           })}
         </div>

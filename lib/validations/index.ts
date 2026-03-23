@@ -167,7 +167,7 @@ export type GalleryItemInput = z.infer<typeof galleryItemSchema>;
 // ── Nav Links ──
 
 export const navLinkSchema = z.object({
-  groupKey: z.enum(["info", "legal"]),
+  groupKey: z.enum(["header", "info", "legal"]),
   label: z.string().min(1, "תווית חובה"),
   href: z.string().min(1, "כתובת URL חובה"),
   isExternal: z.boolean(),
@@ -177,6 +177,31 @@ export const navLinkSchema = z.object({
 });
 
 export type NavLinkInput = z.infer<typeof navLinkSchema>;
+
+// ── Static Pages ──
+
+const pageSectionSchema = z.object({
+  title: z.string().default(""),
+  content: z.string().default(""),
+  items: z.array(z.string()).default([]),
+  suffix: z.string().default(""),
+});
+
+export type PageSection = z.infer<typeof pageSectionSchema>;
+
+export const staticPageSchema = z.object({
+  title: z.string().min(1, "כותרת חובה"),
+  slug: slugField,
+  subtitle: z.string().default(""),
+  seoTitle: z.string().default(""),
+  seoDescription: z.string().default(""),
+  isPublished: z.boolean(),
+  content: z.object({
+    sections: z.array(pageSectionSchema).default([]),
+  }),
+});
+
+export type StaticPageInput = z.infer<typeof staticPageSchema>;
 
 // ── Checkout ──
 

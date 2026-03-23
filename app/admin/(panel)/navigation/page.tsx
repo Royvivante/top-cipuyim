@@ -18,7 +18,7 @@ export default async function AdminNavigationPage() {
 
   const items = (links ?? []).map((l) => ({
     id: l.id,
-    groupKey: l.group_key as "info" | "legal",
+    groupKey: l.group_key as "header" | "info" | "legal",
     label: l.label,
     href: l.href,
     isExternal: l.is_external,
@@ -33,7 +33,7 @@ export default async function AdminNavigationPage() {
       <div>
         <h2 className="text-xl font-bold text-white">ניווט</h2>
         <p className="text-sm text-white/50">
-          נהלו את קישורי הניווט בפוטר — מידע ומשפטי
+          נהלו את קישורי הניווט — ניווט עליון, מידע ומשפטי
         </p>
       </div>
       <NavigationEditorClient links={items} />
