@@ -6,14 +6,15 @@ import { motion } from "framer-motion";
 import type { Category } from "@/types/category";
 import { cn } from "@/lib/utils";
 import { AdminEditButton } from "@/components/admin/admin-edit-button";
+import type { CategoriesContent } from "@/lib/supabase/queries/homepage";
 
-const SECTION_CONTENT = {
+const DEFAULTS = {
   heading: "השירותים שלנו",
   subheading: "פתרונות הגנה ושדרוג לכל סוגי הרכבים",
 };
 
-/** Badges for specific categories — keyed by slug */
-const CATEGORY_BADGES: Record<string, { label: string; variant: "popular" | "new" }> = {
+/** Default badges for specific categories — keyed by slug */
+const DEFAULT_BADGES: Record<string, { label: string; variant: "popular" | "new" }> = {
   "window-tinting": { label: "הכי נמכר", variant: "popular" },
   "car-wrapping": { label: "חדש", variant: "new" },
 };
@@ -36,19 +37,22 @@ const cardVariants = {
 interface CategoriesProps {
   categories: Category[];
   variant?: "grid" | "carousel";
+  content?: CategoriesContent | null;
 }
 
-export function Categories({ categories, variant = "grid" }: CategoriesProps) {
+export function Categories({ categories, variant = "grid", content }: CategoriesProps) {
+  const c = { ...DEFAULTS, ...content };
+  const badges = content?.badges ?? DEFAULT_BADGES;
   return (
     <section className="section-spacing bg-surface-darker" aria-labelledby="categories-heading">
       <div className="container-site">
         {/* Section header */}
         <div className="text-center mb-12 md:mb-16">
           <h2 id="categories-heading" className="text-h2 text-brand-white mb-4">
-            {SECTION_CONTENT.heading}
+            {c.heading}
           </h2>
           <p className="text-text-secondary text-lg max-w-xl mx-auto">
-            {SECTION_CONTENT.subheading}
+            {c.subheading}
           </p>
         </div>
 
@@ -67,7 +71,7 @@ export function Categories({ categories, variant = "grid" }: CategoriesProps) {
               >
                 <div className="relative">
                   <AdminEditButton href={`/admin/categories/${category.id}`} label={`עריכת ${category.name}`} />
-                  <CategoryCard category={category} />
+                  <CategoryCard category={category} badges={badges} />
                 </div>
               </motion.div>
             ))}
@@ -98,7 +102,7 @@ export function Categories({ categories, variant = "grid" }: CategoriesProps) {
               >
                 <div className="relative">
                   <AdminEditButton href={`/admin/categories/${category.id}`} label={`עריכת ${category.name}`} />
-                  <CategoryCard category={category} />
+                  <CategoryCard category={category} badges={badges} />
                 </div>
               </motion.div>
             ))}
@@ -111,10 +115,11 @@ export function Categories({ categories, variant = "grid" }: CategoriesProps) {
 
 interface CategoryCardProps {
   category: Category;
+  badges: Record<string, { label: string; variant: "popular" | "new" }>;
 }
 
-function CategoryCard({ category }: CategoryCardProps) {
-  const badge = CATEGORY_BADGES[category.slug];
+function CategoryCard({ category, badges }: CategoryCardProps) {
+  const badge = badges[category.slug];
 
   return (
     <Link

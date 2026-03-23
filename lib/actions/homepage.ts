@@ -11,6 +11,73 @@ function revalidateHomepage() {
   revalidatePath("/admin/homepage");
 }
 
+// ── Section type defaults ──
+
+const SECTION_TYPE_TITLES: Record<string, string> = {
+  hero: "באנר ראשי",
+  vehicle_selector: "בורר רכבים",
+  categories: "קטגוריות",
+  before_after: "לפני ואחרי",
+  featured_products: "מוצרים מובילים",
+  testimonials: "ביקורות לקוחות",
+  faq: "שאלות נפוצות",
+  why_us: "למה אנחנו",
+  bottom_cta: "קריאה לפעולה תחתונה",
+};
+
+const SECTION_TYPE_DEFAULTS: Record<string, Record<string, unknown>> = {
+  hero: {
+    headline: "",
+    subheadline: "",
+    compatibility: "",
+    ctaPrimary: { label: "", href: "" },
+    ctaSecondary: { label: "" },
+    image: { path: "", alt: "" },
+  },
+  vehicle_selector: {
+    heading: "מצא מוצרים לרכב שלך",
+    subheading: "בחר יצרן, דגם ושנה — ונמצא את המוצרים שמתאימים בדיוק",
+    cta: "הצג מוצרים שמתאימים לרכב שלך",
+    placeholders: { make: "יצרן", model: "דגם", year: "שנה" },
+  },
+  categories: {
+    heading: "השירותים שלנו",
+    subheading: "פתרונות הגנה ושדרוג לכל סוגי הרכבים",
+    badges: {},
+  },
+  before_after: {
+    heading: "",
+    subheading: "",
+    cta: "",
+    pairs: [],
+  },
+  featured_products: {
+    heading: "המוצרים הנמכרים ביותר",
+    subheading: "נבחרו על ידי אלפי לקוחות בדיוק כמוך",
+    ctaAll: "לכל המוצרים",
+  },
+  testimonials: {
+    heading: "לקוחות שכבר שדרגו — ולא חזרו אחורה",
+    subheading: "דירוג ממוצע של 4.9 כוכבים מתוך 5,000+ לקוחות",
+  },
+  faq: {
+    heading: "שאלות נפוצות",
+    subheading: "לא מצאתם תשובה? דברו איתנו ונשמח לעזור",
+    microCta: { text: "", buttonLabel: "" },
+  },
+  why_us: {
+    heading: "למה TOP ציפויים?",
+    subheading: "אלפי לקוחות מרכז הארץ כבר סומכים עלינו",
+    items: [],
+  },
+  bottom_cta: {
+    heading: "לא בטוחים מה מתאים לרכב שלכם?",
+    subtext: "שלחו הודעה עכשיו — ונחזור אליכם תוך דקות. ללא התחייבות.",
+    primaryCta: "שלחו הודעה בוואטסאפ",
+    secondaryCta: "או התקשרו",
+  },
+};
+
 // ── Save Draft ──
 
 export async function saveSectionDraft(
@@ -159,7 +226,7 @@ export async function toggleSectionPublished(
   return { success: true };
 }
 
-// ── Reorder Sections ──
+// ── Reorder Sections (batch — for drag-and-drop) ──
 
 export async function reorderSections(
   items: { id: string; sortOrder: number }[]
@@ -182,6 +249,81 @@ export async function reorderSections(
   await logAction(supabase, userId, "reorder", "homepage_sections", null, {
     count: items.length,
   });
+  revalidateHomepage();
+  return { success: true };
+}
+
+// ── Add Section ──
+
+export async function addSection(
+  sectionType: string,
+  options?: {
+    templateContent?: Record<string, unknown>;
+    variant?: string;
+    templateId?: string;
+  }
+): Promise<SimpleResult & { key?: string }> {
+  const { supabase, userId, error: authError } = await verifyAdmin();
+  if (!supabase) return { success: false, error: authError };
+
+  const title = SECTION_TYPE_TITLES[sectionType] || sectionType;
+  const contentToUse =
+    options?.templateContent ?? SECTION_TYPE_DEFAULTS[sectionType] ?? {};
+  const newKey = `${sectionType}_${Date.now()}`;
+
+  // Get max sort_order
+  const { data: allSections } = await supabase
+    .from("homepage_sections")
+    .select("sort_order")
+    .order("sort_order", { ascending: false })
+    .limit(1);
+
+  const maxOrder = allSections?.[0]?.sort_order ?? 0;
+
+  const { error } = await supabase.from("homepage_sections").insert({
+    key: newKey,
+    section_type: sectionType,
+    title,
+    content: contentToUse as Json,
+    draft_content: null,
+    is_published: false,
+    is_visible: true,
+    sort_order: maxOrder + 1,
+    variant: options?.variant ?? null,
+  });
+
+  if (error) {
+    console.error("addSection error:", error);
+    return { success: false, error: error.message };
+  }
+
+  await logAction(supabase, userId, "create", "homepage_sections", null, {
+    action: "add_section",
+    section_type: sectionType,
+    key: newKey,
+    template: options?.templateId ?? null,
+  });
+  revalidateHomepage();
+  return { success: true, key: newKey };
+}
+
+// ── Delete Section ──
+
+export async function deleteSection(id: string): Promise<SimpleResult> {
+  const { supabase, userId, error: authError } = await verifyAdmin();
+  if (!supabase) return { success: false, error: authError };
+
+  const { error } = await supabase
+    .from("homepage_sections")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    console.error("deleteSection error:", error);
+    return { success: false, error: error.message };
+  }
+
+  await logAction(supabase, userId, "delete", "homepage_sections", id);
   revalidateHomepage();
   return { success: true };
 }
@@ -211,10 +353,12 @@ export async function duplicateSection(id: string): Promise<SimpleResult> {
     .limit(1);
 
   const maxOrder = allSections?.[0]?.sort_order ?? 0;
-  const newKey = `${section.key}_copy_${Date.now()}`;
+  const sectionType = section.section_type || section.key;
+  const newKey = `${sectionType}_copy_${Date.now()}`;
 
   const { error } = await supabase.from("homepage_sections").insert({
     key: newKey,
+    section_type: sectionType,
     title: `${section.title} (עותק)`,
     content: section.content,
     draft_content: null,
@@ -238,7 +382,145 @@ export async function duplicateSection(id: string): Promise<SimpleResult> {
   return { success: true };
 }
 
-// ── Move Section (single up/down) ──
+// ── Update Section Variant ──
+
+export async function updateSectionVariant(
+  id: string,
+  variant: string | null
+): Promise<SimpleResult> {
+  const { supabase, userId, error: authError } = await verifyAdmin();
+  if (!supabase) return { success: false, error: authError };
+
+  const { error } = await supabase
+    .from("homepage_sections")
+    .update({ variant })
+    .eq("id", id);
+
+  if (error) {
+    console.error("updateSectionVariant error:", error);
+    return { success: false, error: error.message };
+  }
+
+  await logAction(supabase, userId, "update", "homepage_sections", id, {
+    field: "variant",
+    value: variant,
+  });
+  revalidateHomepage();
+  return { success: true };
+}
+
+// ── Bulk Publish Sections ──
+
+export async function bulkPublishSections(
+  ids: string[]
+): Promise<SimpleResult> {
+  const { supabase, userId, error: authError } = await verifyAdmin();
+  if (!supabase) return { success: false, error: authError };
+
+  for (const id of ids) {
+    const { data: section, error: fetchError } = await supabase
+      .from("homepage_sections")
+      .select("draft_content, content")
+      .eq("id", id)
+      .single();
+
+    if (fetchError || !section) continue;
+
+    const newContent = section.draft_content ?? section.content;
+
+    const { error } = await supabase
+      .from("homepage_sections")
+      .update({
+        content: newContent,
+        draft_content: null,
+        is_published: true,
+      })
+      .eq("id", id);
+
+    if (error) {
+      console.error("bulkPublishSections error:", error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  await logAction(supabase, userId, "publish", "homepage_sections", null, {
+    action: "bulk_publish",
+    count: ids.length,
+  });
+  revalidateHomepage();
+  return { success: true };
+}
+
+// ── Save Section as Custom Template ──
+
+export async function saveAsTemplate(
+  sectionId: string,
+  label: string
+): Promise<SimpleResult> {
+  const { supabase, userId, error: authError } = await verifyAdmin();
+  if (!supabase) return { success: false, error: authError };
+
+  if (!label || label.trim().length === 0) {
+    return { success: false, error: "שם התבנית לא יכול להיות ריק" };
+  }
+
+  const { data: section, error: fetchError } = await supabase
+    .from("homepage_sections")
+    .select("section_type, content, variant")
+    .eq("id", sectionId)
+    .single();
+
+  if (fetchError || !section) {
+    console.error("saveAsTemplate fetch error:", fetchError);
+    return { success: false, error: "סקשן לא נמצא" };
+  }
+
+  const { error } = await supabase.from("section_templates").insert({
+    section_type: section.section_type,
+    label: label.trim(),
+    content: section.content,
+    variant: section.variant,
+    created_by: userId,
+  });
+
+  if (error) {
+    console.error("saveAsTemplate error:", error);
+    return { success: false, error: error.message };
+  }
+
+  await logAction(supabase, userId, "create", "section_templates", null, {
+    action: "save_as_template",
+    source_section_id: sectionId,
+    label: label.trim(),
+  });
+  revalidateHomepage();
+  return { success: true };
+}
+
+// ── Delete Custom Template ──
+
+export async function deleteCustomTemplate(
+  templateId: string
+): Promise<SimpleResult> {
+  const { supabase, userId, error: authError } = await verifyAdmin();
+  if (!supabase) return { success: false, error: authError };
+
+  const { error } = await supabase
+    .from("section_templates")
+    .delete()
+    .eq("id", templateId);
+
+  if (error) {
+    console.error("deleteCustomTemplate error:", error);
+    return { success: false, error: error.message };
+  }
+
+  await logAction(supabase, userId, "delete", "section_templates", templateId);
+  revalidateHomepage();
+  return { success: true };
+}
+
+// ── Move Section (single up/down — legacy, kept for compatibility) ──
 
 export async function moveSectionOrder(
   id: string,

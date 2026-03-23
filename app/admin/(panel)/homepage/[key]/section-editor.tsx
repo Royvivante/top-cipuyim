@@ -14,6 +14,8 @@ import {
   ChevronDown,
   ChevronUp,
   Image as ImageIcon,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import {
   saveSectionDraft,
@@ -24,12 +26,14 @@ import { MediaLibraryModal } from "@/app/admin/components/media-library-modal";
 import { uploadImage, deleteImage, replaceImage } from "@/lib/supabase/storage";
 import { getImageUrl } from "@/lib/utils/image";
 import Link from "next/link";
+import { SectionPreview, ICON_OPTIONS } from "../section-previews";
 
 // ── Types ──
 
 interface SectionMeta {
   id: string;
   key: string;
+  sectionType: string;
   title: string;
   isPublished: boolean;
   isVisible: boolean;
@@ -195,39 +199,56 @@ export function SectionEditor({
     setDiscarding(false);
   }
 
-  const sectionTitle = SECTION_TITLES[section.key] || section.title;
+  const sectionTitle = SECTION_TITLES[section.sectionType] || section.title;
+  const [showPreview, setShowPreview] = useState(false);
 
   return (
     <div className="space-y-6 max-w-3xl">
       {/* Header */}
-      <div className="flex items-center gap-3">
-        <Link
-          href="/admin/homepage"
-          className="p-1.5 rounded hover:bg-white/10 transition-colors"
-        >
-          <ArrowRight className="w-4 h-4 text-white/50" />
-        </Link>
-        <div>
-          <h2 className="text-xl font-bold text-white">{sectionTitle}</h2>
-          <div className="flex items-center gap-2 mt-0.5">
-            <span className="text-xs text-white/30 font-mono">{section.key}</span>
-            {section.hasDraft && (
-              <span className="text-[10px] bg-yellow-500/20 text-yellow-400 px-1.5 py-0.5 rounded font-bold">
-                טיוטה לא מפורסמת
-              </span>
-            )}
-            {!section.isPublished && (
-              <span className="text-[10px] bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded font-bold">
-                לא מפורסם
-              </span>
-            )}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/admin/homepage"
+            className="p-1.5 rounded hover:bg-white/10 transition-colors"
+          >
+            <ArrowRight className="w-4 h-4 text-white/50" />
+          </Link>
+          <div>
+            <h2 className="text-xl font-bold text-white">{sectionTitle}</h2>
+            <div className="flex items-center gap-2 mt-0.5">
+              {section.hasDraft && (
+                <span className="text-[10px] bg-yellow-500/20 text-yellow-400 px-1.5 py-0.5 rounded font-bold">
+                  טיוטה לא מפורסמת
+                </span>
+              )}
+              {!section.isPublished && (
+                <span className="text-[10px] bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded font-bold">
+                  לא מפורסם
+                </span>
+              )}
+            </div>
           </div>
         </div>
+
+        {/* Preview toggle */}
+        <button
+          type="button"
+          onClick={() => setShowPreview((p) => !p)}
+          className="inline-flex items-center gap-2 px-3 py-2 text-sm rounded-lg border border-white/10 text-white/60 hover:text-white hover:border-white/20 transition-colors"
+        >
+          {showPreview ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          {showPreview ? "הסתר תצוגה מקדימה" : "תצוגה מקדימה"}
+        </button>
       </div>
 
-      {/* Dynamic form fields based on section key */}
+      {/* Live preview */}
+      {showPreview && (
+        <SectionPreview sectionKey={section.sectionType} content={content} />
+      )}
+
+      {/* Dynamic form fields based on section type */}
       <SectionFields
-        sectionKey={section.key}
+        sectionKey={section.sectionType}
         content={content}
         updateField={updateField}
       />
@@ -438,94 +459,191 @@ function VehicleSelectorFields({ content, updateField }: FieldProps) {
   const placeholders = (content.placeholders as Record<string, string>) ?? {};
 
   return (
-    <FormSection title="בורר רכבים">
-      <Field label="כותרת">
-        <input
-          type="text"
-          value={str(content.heading)}
-          onChange={(e) => updateField("heading", e.target.value)}
-          className={inputClass}
-        />
-      </Field>
-      <Field label="תת-כותרת">
-        <input
-          type="text"
-          value={str(content.subheading)}
-          onChange={(e) => updateField("subheading", e.target.value)}
-          className={inputClass}
-        />
-      </Field>
-      <Field label="טקסט כפתור">
-        <input
-          type="text"
-          value={str(content.cta)}
-          onChange={(e) => updateField("cta", e.target.value)}
-          className={inputClass}
-        />
-      </Field>
-      <Field label="Placeholder — יצרן">
-        <input
-          type="text"
-          value={str(placeholders.make)}
-          onChange={(e) =>
-            updateField("placeholders", { ...placeholders, make: e.target.value })
-          }
-          className={inputClass}
-        />
-      </Field>
-      <Field label="Placeholder — דגם">
-        <input
-          type="text"
-          value={str(placeholders.model)}
-          onChange={(e) =>
-            updateField("placeholders", { ...placeholders, model: e.target.value })
-          }
-          className={inputClass}
-        />
-      </Field>
-      <Field label="Placeholder — שנה">
-        <input
-          type="text"
-          value={str(placeholders.year)}
-          onChange={(e) =>
-            updateField("placeholders", { ...placeholders, year: e.target.value })
-          }
-          className={inputClass}
-        />
-      </Field>
-    </FormSection>
+    <>
+      <FormSection title="כותרות הסקשן">
+        <Field label="כותרת ראשית" hint="הכותרת שמופיעה מעל בורר הרכבים">
+          <input
+            type="text"
+            value={str(content.heading)}
+            onChange={(e) => updateField("heading", e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+        <Field label="תת-כותרת" hint="משפט קצר מתחת לכותרת">
+          <input
+            type="text"
+            value={str(content.subheading)}
+            onChange={(e) => updateField("subheading", e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+        <Field label="טקסט כפתור חיפוש" hint="הטקסט שמופיע על כפתור ההתאמה">
+          <input
+            type="text"
+            value={str(content.cta)}
+            onChange={(e) => updateField("cta", e.target.value)}
+            className={inputClass}
+            placeholder="הצג מוצרים שמתאימים לרכב שלך"
+          />
+        </Field>
+      </FormSection>
+
+      <FormSection title="שמות שדות הבחירה">
+        <Field label="שם שדה — יצרן" hint="הטקסט שמופיע בשדה הבחירה לפני שבוחרים">
+          <input
+            type="text"
+            value={str(placeholders.make)}
+            onChange={(e) =>
+              updateField("placeholders", { ...placeholders, make: e.target.value })
+            }
+            className={inputClass}
+            placeholder="יצרן"
+          />
+        </Field>
+        <Field label="שם שדה — דגם">
+          <input
+            type="text"
+            value={str(placeholders.model)}
+            onChange={(e) =>
+              updateField("placeholders", { ...placeholders, model: e.target.value })
+            }
+            className={inputClass}
+            placeholder="דגם"
+          />
+        </Field>
+        <Field label="שם שדה — שנה">
+          <input
+            type="text"
+            value={str(placeholders.year)}
+            onChange={(e) =>
+              updateField("placeholders", { ...placeholders, year: e.target.value })
+            }
+            className={inputClass}
+            placeholder="שנה"
+          />
+        </Field>
+      </FormSection>
+    </>
   );
 }
 
 // ── Categories ──
 function CategoriesFields({ content, updateField }: FieldProps) {
+  const badges = (content.badges as Record<string, { label: string; variant: string }>) ?? {};
+  const badgeEntries = Object.entries(badges);
+
+  function updateBadge(slug: string, field: "label" | "variant", value: string) {
+    const updated = { ...badges, [slug]: { ...badges[slug], [field]: value } };
+    updateField("badges", updated);
+  }
+
+  function updateBadgeSlug(oldSlug: string, newSlug: string) {
+    if (newSlug === oldSlug) return;
+    const updated = { ...badges };
+    updated[newSlug] = updated[oldSlug];
+    delete updated[oldSlug];
+    updateField("badges", updated);
+  }
+
+  function addBadge() {
+    const newSlug = `category-${Date.now()}`;
+    updateField("badges", { ...badges, [newSlug]: { label: "", variant: "popular" } });
+  }
+
+  function removeBadge(slug: string) {
+    const updated = { ...badges };
+    delete updated[slug];
+    updateField("badges", updated);
+  }
+
   return (
-    <FormSection title="קטגוריות">
-      <Field label="כותרת">
-        <input
-          type="text"
-          value={str(content.heading)}
-          onChange={(e) => updateField("heading", e.target.value)}
-          className={inputClass}
-        />
-      </Field>
-      <Field label="תת-כותרת">
-        <input
-          type="text"
-          value={str(content.subheading)}
-          onChange={(e) => updateField("subheading", e.target.value)}
-          className={inputClass}
-        />
-      </Field>
-      <Field label="תגי קטגוריות (JSON)">
-        <JsonTextField
-          value={content.badges ?? {}}
-          onChange={(val) => updateField("badges", val)}
-          rows={4}
-          placeholder={`{"slug": {"label": "טקסט", "variant": "popular|new"}}`}
-        />
-      </Field>
-    </FormSection>
+    <>
+      <FormSection title="כותרות הסקשן">
+        <Field label="כותרת ראשית" hint="הכותרת שמופיעה מעל הקטגוריות">
+          <input
+            type="text"
+            value={str(content.heading)}
+            onChange={(e) => updateField("heading", e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+        <Field label="תת-כותרת" hint="משפט קצר מתחת לכותרת">
+          <input
+            type="text"
+            value={str(content.subheading)}
+            onChange={(e) => updateField("subheading", e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+      </FormSection>
+
+      <FormSection title="תגיות לקטגוריות">
+        <div className="p-4 space-y-3">
+          <p className="text-[10px] text-white/30 mb-2">
+            הוסיפו תגית (כמו &ldquo;הכי נמכר&rdquo; או &ldquo;חדש&rdquo;) לקטגוריות ספציפיות. ה-slug חייב להתאים ל-slug של הקטגוריה.
+          </p>
+          {badgeEntries.map(([slug, badge]) => (
+            <div
+              key={slug}
+              className="bg-white/5 rounded-lg p-3 space-y-2 border border-white/5"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-white/50">תגית</span>
+                <button
+                  type="button"
+                  onClick={() => removeBadge(slug)}
+                  className="p-1 rounded hover:bg-red-500/20 transition-colors"
+                  title="הסר תגית"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-white/30 hover:text-red-400" />
+                </button>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="space-y-1">
+                  <label className="text-[10px] text-white/40 font-medium">slug של הקטגוריה</label>
+                  <input
+                    type="text"
+                    defaultValue={slug}
+                    onBlur={(e) => updateBadgeSlug(slug, e.target.value.trim())}
+                    dir="ltr"
+                    className={inputClass}
+                    placeholder="window-tinting"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] text-white/40 font-medium">טקסט התגית</label>
+                  <input
+                    type="text"
+                    value={badge.label}
+                    onChange={(e) => updateBadge(slug, "label", e.target.value)}
+                    className={inputClass}
+                    placeholder="הכי נמכר"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] text-white/40 font-medium">סוג</label>
+                  <select
+                    value={badge.variant}
+                    onChange={(e) => updateBadge(slug, "variant", e.target.value)}
+                    className={inputClass}
+                  >
+                    <option value="popular">פופולרי (כתום)</option>
+                    <option value="new">חדש (ירוק)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={addBadge}
+            className="w-full py-2.5 border border-dashed border-white/20 rounded-lg text-sm text-white/40 hover:text-white/60 hover:border-white/30 transition-colors"
+          >
+            + הוסף תגית לקטגוריה
+          </button>
+        </div>
+      </FormSection>
+    </>
   );
 }
 
@@ -756,7 +874,7 @@ function BeforeAfterFields({ content, updateField }: FieldProps) {
 function FeaturedProductsFields({ content, updateField }: FieldProps) {
   return (
     <FormSection title="מוצרים מובילים">
-      <Field label="כותרת">
+      <Field label="כותרת ראשית" hint="הכותרת שמופיעה מעל המוצרים">
         <input
           type="text"
           value={str(content.heading)}
@@ -764,7 +882,7 @@ function FeaturedProductsFields({ content, updateField }: FieldProps) {
           className={inputClass}
         />
       </Field>
-      <Field label="תת-כותרת">
+      <Field label="תת-כותרת" hint="משפט קצר מתחת לכותרת">
         <input
           type="text"
           value={str(content.subheading)}
@@ -772,12 +890,13 @@ function FeaturedProductsFields({ content, updateField }: FieldProps) {
           className={inputClass}
         />
       </Field>
-      <Field label="טקסט כפתור — כל המוצרים">
+      <Field label="טקסט כפתור — כל המוצרים" hint="הקישור שמוביל לעמוד המוצרים">
         <input
           type="text"
           value={str(content.ctaAll)}
           onChange={(e) => updateField("ctaAll", e.target.value)}
           className={inputClass}
+          placeholder="לכל המוצרים"
         />
       </Field>
     </FormSection>
@@ -788,7 +907,7 @@ function FeaturedProductsFields({ content, updateField }: FieldProps) {
 function TestimonialsFields({ content, updateField }: FieldProps) {
   return (
     <FormSection title="ביקורות לקוחות">
-      <Field label="כותרת">
+      <Field label="כותרת ראשית" hint="הכותרת שמופיעה מעל הביקורות">
         <input
           type="text"
           value={str(content.heading)}
@@ -796,7 +915,7 @@ function TestimonialsFields({ content, updateField }: FieldProps) {
           className={inputClass}
         />
       </Field>
-      <Field label="תת-כותרת">
+      <Field label="תת-כותרת" hint="לדוגמה: דירוג ממוצע, מספר לקוחות...">
         <input
           type="text"
           value={str(content.subheading)}
@@ -813,48 +932,56 @@ function FaqFields({ content, updateField }: FieldProps) {
   const microCta = (content.microCta as Record<string, string>) ?? {};
 
   return (
-    <FormSection title="שאלות נפוצות">
-      <Field label="כותרת">
-        <input
-          type="text"
-          value={str(content.heading)}
-          onChange={(e) => updateField("heading", e.target.value)}
-          className={inputClass}
-        />
-      </Field>
-      <Field label="תת-כותרת">
-        <input
-          type="text"
-          value={str(content.subheading)}
-          onChange={(e) => updateField("subheading", e.target.value)}
-          className={inputClass}
-        />
-      </Field>
-      <Field label="Micro CTA — טקסט">
-        <input
-          type="text"
-          value={str(microCta.text)}
-          onChange={(e) =>
-            updateField("microCta", { ...microCta, text: e.target.value })
-          }
-          className={inputClass}
-        />
-      </Field>
-      <Field label="Micro CTA — כפתור">
-        <input
-          type="text"
-          value={str(microCta.buttonLabel)}
-          onChange={(e) =>
-            updateField("microCta", { ...microCta, buttonLabel: e.target.value })
-          }
-          className={inputClass}
-        />
-      </Field>
-    </FormSection>
+    <>
+      <FormSection title="כותרות הסקשן">
+        <Field label="כותרת ראשית" hint="הכותרת שמופיעה מעל השאלות">
+          <input
+            type="text"
+            value={str(content.heading)}
+            onChange={(e) => updateField("heading", e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+        <Field label="תת-כותרת" hint="משפט קצר מתחת לכותרת">
+          <input
+            type="text"
+            value={str(content.subheading)}
+            onChange={(e) => updateField("subheading", e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+      </FormSection>
+
+      <FormSection title="קריאה לפעולה (מתחת לשאלות)">
+        <Field label="טקסט מעל הכפתור" hint="מופיע מתחת לרשימת השאלות">
+          <input
+            type="text"
+            value={str(microCta.text)}
+            onChange={(e) =>
+              updateField("microCta", { ...microCta, text: e.target.value })
+            }
+            className={inputClass}
+            placeholder="עדיין יש שאלות? שלחו לנו הודעה..."
+          />
+        </Field>
+        <Field label="טקסט הכפתור" hint="טקסט כפתור הוואטסאפ">
+          <input
+            type="text"
+            value={str(microCta.buttonLabel)}
+            onChange={(e) =>
+              updateField("microCta", { ...microCta, buttonLabel: e.target.value })
+            }
+            className={inputClass}
+            placeholder="שלחו הודעה בוואטסאפ"
+          />
+        </Field>
+      </FormSection>
+    </>
   );
 }
 
 // ── Why Us ──
+
 function WhyUsFields({ content, updateField }: FieldProps) {
   const items = (content.items as Record<string, string>[]) ?? [];
 
@@ -879,10 +1006,18 @@ function WhyUsFields({ content, updateField }: FieldProps) {
     );
   }
 
+  function moveItem(index: number, direction: "up" | "down") {
+    const swapIdx = direction === "up" ? index - 1 : index + 1;
+    if (swapIdx < 0 || swapIdx >= items.length) return;
+    const newItems = [...items];
+    [newItems[index], newItems[swapIdx]] = [newItems[swapIdx], newItems[index]];
+    updateField("items", newItems);
+  }
+
   return (
     <>
-      <FormSection title="טקסט">
-        <Field label="כותרת">
+      <FormSection title="כותרות הסקשן">
+        <Field label="כותרת ראשית" hint="הכותרת שמופיעה מעל הפריטים">
           <input
             type="text"
             value={str(content.heading)}
@@ -890,7 +1025,7 @@ function WhyUsFields({ content, updateField }: FieldProps) {
             className={inputClass}
           />
         </Field>
-        <Field label="תת-כותרת">
+        <Field label="תת-כותרת" hint="משפט קצר מתחת לכותרת">
           <input
             type="text"
             value={str(content.subheading)}
@@ -900,59 +1035,90 @@ function WhyUsFields({ content, updateField }: FieldProps) {
         </Field>
       </FormSection>
 
-      <FormSection title="פריטים">
+      <FormSection title="יתרונות">
         <div className="p-4 space-y-4">
           {items.map((item, i) => (
             <div
               key={i}
-              className="bg-white/5 rounded-lg p-3 space-y-2 relative"
+              className="bg-white/5 rounded-lg p-4 space-y-3 relative border border-white/5"
             >
-              <button
-                type="button"
-                onClick={() => removeItem(i)}
-                className="absolute top-2 left-2 p-1 rounded hover:bg-red-500/20 transition-colors"
-              >
-                <Trash2 className="w-3.5 h-3.5 text-white/30 hover:text-red-400" />
-              </button>
-              <div className="grid grid-cols-2 gap-2">
+              {/* Item header with number, reorder, delete */}
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-xs font-bold text-white/60">יתרון {i + 1}</span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => moveItem(i, "up")}
+                    disabled={i === 0}
+                    className="p-1 rounded hover:bg-white/10 disabled:opacity-20 transition-colors"
+                    title="הזז למעלה"
+                  >
+                    <ChevronUp className="w-3.5 h-3.5 text-white/40" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveItem(i, "down")}
+                    disabled={i === items.length - 1}
+                    className="p-1 rounded hover:bg-white/10 disabled:opacity-20 transition-colors"
+                    title="הזז למטה"
+                  >
+                    <ChevronDown className="w-3.5 h-3.5 text-white/40" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeItem(i)}
+                    className="p-1 rounded hover:bg-red-500/20 transition-colors"
+                    title="מחק פריט"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 text-white/30 hover:text-red-400" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[10px] text-white/40">אייקון (Lucide)</label>
-                  <input
-                    type="text"
+                  <label className="text-[10px] text-white/40 font-medium">אייקון</label>
+                  <select
                     value={str(item.iconName)}
                     onChange={(e) => updateItem(i, "iconName", e.target.value)}
-                    dir="ltr"
                     className={inputClass}
-                    placeholder="Clock, Shield, Award..."
-                  />
+                  >
+                    {ICON_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] text-white/40">סטטיסטיקה</label>
+                  <label className="text-[10px] text-white/40 font-medium">מספר / סטטיסטיקה</label>
                   <input
                     type="text"
                     value={str(item.stat)}
                     onChange={(e) => updateItem(i, "stat", e.target.value)}
                     className={inputClass}
-                    placeholder='12+, 100%, 4.9...'
+                    placeholder='לדוגמה: 12+, 100%, 4.9'
                   />
                 </div>
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] text-white/40">כותרת</label>
+                <label className="text-[10px] text-white/40 font-medium">כותרת היתרון</label>
                 <input
                   type="text"
                   value={str(item.title)}
                   onChange={(e) => updateItem(i, "title", e.target.value)}
                   className={inputClass}
+                  placeholder="לדוגמה: שנות ניסיון בשטח"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[10px] text-white/40">תיאור</label>
+                <label className="text-[10px] text-white/40 font-medium">תיאור</label>
                 <textarea
                   value={str(item.description)}
                   onChange={(e) => updateItem(i, "description", e.target.value)}
                   className={inputClass + " min-h-[40px] resize-y"}
                   rows={2}
+                  placeholder="משפט קצר שמסביר את היתרון"
                 />
               </div>
             </div>
@@ -960,9 +1126,9 @@ function WhyUsFields({ content, updateField }: FieldProps) {
           <button
             type="button"
             onClick={addItem}
-            className="w-full py-2 border border-dashed border-white/20 rounded-lg text-sm text-white/40 hover:text-white/60 hover:border-white/30 transition-colors"
+            className="w-full py-2.5 border border-dashed border-white/20 rounded-lg text-sm text-white/40 hover:text-white/60 hover:border-white/30 transition-colors"
           >
-            + הוסף פריט
+            + הוסף יתרון
           </button>
         </div>
       </FormSection>
@@ -973,40 +1139,49 @@ function WhyUsFields({ content, updateField }: FieldProps) {
 // ── Bottom CTA ──
 function BottomCtaFields({ content, updateField }: FieldProps) {
   return (
-    <FormSection title="קריאה לפעולה תחתונה">
-      <Field label="כותרת">
-        <input
-          type="text"
-          value={str(content.heading)}
-          onChange={(e) => updateField("heading", e.target.value)}
-          className={inputClass}
-        />
-      </Field>
-      <Field label="טקסט משנה">
-        <input
-          type="text"
-          value={str(content.subtext)}
-          onChange={(e) => updateField("subtext", e.target.value)}
-          className={inputClass}
-        />
-      </Field>
-      <Field label="כפתור ראשי">
-        <input
-          type="text"
-          value={str(content.primaryCta)}
-          onChange={(e) => updateField("primaryCta", e.target.value)}
-          className={inputClass}
-        />
-      </Field>
-      <Field label="כפתור משני">
-        <input
-          type="text"
-          value={str(content.secondaryCta)}
-          onChange={(e) => updateField("secondaryCta", e.target.value)}
-          className={inputClass}
-        />
-      </Field>
-    </FormSection>
+    <>
+      <FormSection title="טקסט">
+        <Field label="כותרת ראשית" hint="השאלה / המשפט הראשי שמזמין ליצירת קשר">
+          <input
+            type="text"
+            value={str(content.heading)}
+            onChange={(e) => updateField("heading", e.target.value)}
+            className={inputClass}
+            placeholder="לא בטוחים מה מתאים לרכב שלכם?"
+          />
+        </Field>
+        <Field label="טקסט משנה" hint="משפט קצר שמחזק את הכותרת">
+          <input
+            type="text"
+            value={str(content.subtext)}
+            onChange={(e) => updateField("subtext", e.target.value)}
+            className={inputClass}
+            placeholder="שלחו הודעה עכשיו — ונחזור אליכם תוך דקות"
+          />
+        </Field>
+      </FormSection>
+
+      <FormSection title="כפתורים">
+        <Field label="כפתור וואטסאפ (ראשי)" hint="טקסט הכפתור הירוק">
+          <input
+            type="text"
+            value={str(content.primaryCta)}
+            onChange={(e) => updateField("primaryCta", e.target.value)}
+            className={inputClass}
+            placeholder="שלחו הודעה בוואטסאפ"
+          />
+        </Field>
+        <Field label="כפתור טלפון (משני)" hint="טקסט הכפתור השקוף">
+          <input
+            type="text"
+            value={str(content.secondaryCta)}
+            onChange={(e) => updateField("secondaryCta", e.target.value)}
+            className={inputClass}
+            placeholder="או התקשרו"
+          />
+        </Field>
+      </FormSection>
+    </>
   );
 }
 
@@ -1036,14 +1211,17 @@ function FormSection({
 
 function Field({
   label,
+  hint,
   children,
 }: {
   label: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="px-4 py-3 space-y-1">
       <label className="text-xs text-white/50 font-medium">{label}</label>
+      {hint && <p className="text-[10px] text-white/25 -mt-0.5">{hint}</p>}
       {children}
     </div>
   );

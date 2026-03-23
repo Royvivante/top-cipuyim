@@ -4,18 +4,6 @@ import { SectionEditor } from "./section-editor";
 
 export const metadata = { title: "עריכת סקשן" };
 
-const ALLOWED_KEYS = [
-  "hero",
-  "vehicle_selector",
-  "categories",
-  "before_after",
-  "featured_products",
-  "testimonials",
-  "faq",
-  "why_us",
-  "bottom_cta",
-];
-
 export default async function EditSectionPage({
   params,
 }: {
@@ -23,16 +11,13 @@ export default async function EditSectionPage({
 }) {
   const { key } = await params;
 
-  // Guard: only allow known section keys
-  if (!ALLOWED_KEYS.includes(key)) {
-    notFound();
-  }
-
   const supabase = await getSupabase();
 
   const { data: section, error } = await supabase
     .from("homepage_sections")
-    .select("id, key, title, content, draft_content, is_published, is_visible")
+    .select(
+      "id, key, section_type, title, content, draft_content, is_published, is_visible"
+    )
     .eq("key", key)
     .single();
 
@@ -54,6 +39,7 @@ export default async function EditSectionPage({
       section={{
         id: section.id,
         key: section.key,
+        sectionType: section.section_type || section.key,
         title: section.title,
         isPublished: section.is_published,
         isVisible: section.is_visible,

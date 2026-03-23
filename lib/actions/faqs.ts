@@ -127,6 +127,49 @@ export async function toggleFaqVisibility(
   return { success: true };
 }
 
+// ── Batch Add FAQ Items (used by AI assistant) ──
+
+export async function addFaqItems(
+  items: { question: string; answer: string }[]
+): Promise<SimpleResult & { count?: number }> {
+  const { supabase, userId, error: authError } = await verifyAdmin();
+  if (!supabase) return { success: false, error: authError };
+
+  if (!items.length) return { success: false, error: "אין פריטים להוספה" };
+
+  // Get max sort_order
+  const { data: existing } = await supabase
+    .from("faqs")
+    .select("sort_order")
+    .eq("is_deleted", false)
+    .order("sort_order", { ascending: false })
+    .limit(1);
+
+  let nextOrder = (existing?.[0]?.sort_order ?? 0) + 1;
+
+  const rows = items.map((item) => ({
+    question: item.question,
+    answer: item.answer,
+    sort_order: nextOrder++,
+    is_visible: true,
+    is_deleted: false,
+  }));
+
+  const { error } = await supabase.from("faqs").insert(rows);
+
+  if (error) {
+    console.error("addFaqItems error:", error);
+    return { success: false, error: error.message };
+  }
+
+  await logAction(supabase, userId, "create", "faqs", null, {
+    action: "batch_add",
+    count: items.length,
+  });
+  revalidateFaqs();
+  return { success: true, count: items.length };
+}
+
 // ── Move FAQ (single up/down) ──
 
 export async function moveFaqOrder(

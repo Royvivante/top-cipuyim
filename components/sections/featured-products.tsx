@@ -5,7 +5,9 @@ import { motion } from "framer-motion";
 import type { Product } from "@/types/product";
 import { ProductCard } from "@/components/ui/product-card";
 
-const SECTION_CONTENT = {
+import type { FeaturedProductsContent } from "@/lib/supabase/queries/homepage";
+
+const DEFAULTS = {
   heading: "המוצרים הנמכרים ביותר",
   subheading: "נבחרו על ידי אלפי לקוחות בדיוק כמוך",
   ctaAll: "לכל המוצרים",
@@ -29,9 +31,11 @@ const cardVariants = {
 interface FeaturedProductsProps {
   products: Product[];
   variant?: "grid" | "carousel";
+  content?: FeaturedProductsContent | null;
 }
 
-export function FeaturedProducts({ products, variant = "grid" }: FeaturedProductsProps) {
+export function FeaturedProducts({ products, variant = "grid", content }: FeaturedProductsProps) {
+  const c = { ...DEFAULTS, ...content };
   const featuredProducts = products.slice(0, 6);
   return (
     <section className="section-spacing" aria-labelledby="featured-heading">
@@ -40,17 +44,17 @@ export function FeaturedProducts({ products, variant = "grid" }: FeaturedProduct
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10 md:mb-14">
           <div>
             <h2 id="featured-heading" className="text-h2 text-brand-white mb-2">
-              {SECTION_CONTENT.heading}
+              {c.heading}
             </h2>
             <p className="text-text-secondary text-lg">
-              {SECTION_CONTENT.subheading}
+              {c.subheading}
             </p>
           </div>
           <Link
             href="/products"
             className="shrink-0 inline-flex items-center gap-1.5 text-brand-orange hover:text-brand-orange-hover font-semibold text-sm transition-colors duration-150"
           >
-            {SECTION_CONTENT.ctaAll}
+            {c.ctaAll}
             <svg
               className="w-4 h-4 rtl:rotate-180"
               fill="none"

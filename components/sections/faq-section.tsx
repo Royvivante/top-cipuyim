@@ -6,6 +6,7 @@ import { ChevronDown, MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { AdminEditButton } from "@/components/admin/admin-edit-button";
+import type { FaqSectionContent } from "@/lib/supabase/queries/homepage";
 
 interface FaqItem {
   id: string;
@@ -13,18 +14,24 @@ interface FaqItem {
   answer: string;
 }
 
-const FAQ_CONTENT = {
+const DEFAULTS = {
   heading: "שאלות נפוצות",
   subheading: "לא מצאתם תשובה? דברו איתנו ונשמח לעזור",
+  microCta: {
+    text: "עדיין יש שאלות? שלחו לנו הודעה ונשמח לעזור",
+    buttonLabel: "שלחו הודעה בוואטסאפ",
+  },
 };
 
 const EASE_SMOOTH: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 interface FaqSectionProps {
   items: FaqItem[];
+  content?: FaqSectionContent | null;
 }
 
-export function FaqSection({ items }: FaqSectionProps) {
+export function FaqSection({ items, content }: FaqSectionProps) {
+  const c = { ...DEFAULTS, ...content, microCta: { ...DEFAULTS.microCta, ...content?.microCta } };
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   function toggle(index: number) {
@@ -43,10 +50,10 @@ export function FaqSection({ items }: FaqSectionProps) {
           transition={{ duration: 0.5, ease: EASE_SMOOTH }}
         >
           <h2 id="faq-heading" className="text-h2 text-brand-white mb-3">
-            {FAQ_CONTENT.heading}
+            {c.heading}
           </h2>
           <p className="text-text-secondary text-lg">
-            {FAQ_CONTENT.subheading}
+            {c.subheading}
           </p>
         </motion.div>
 
@@ -122,7 +129,7 @@ export function FaqSection({ items }: FaqSectionProps) {
         {/* Micro CTA */}
         <div className="max-w-3xl mx-auto text-center mt-10">
           <p className="text-text-secondary text-sm mb-3">
-            עדיין יש שאלות? שלחו לנו הודעה ונשמח לעזור
+            {c.microCta.text}
           </p>
           <a
             href={buildWhatsAppUrl()}
@@ -131,7 +138,7 @@ export function FaqSection({ items }: FaqSectionProps) {
             className="inline-flex items-center gap-2 text-whatsapp hover:text-whatsapp-hover font-semibold text-sm transition-colors duration-150"
           >
             <MessageCircle className="w-4 h-4" />
-            שלחו הודעה בוואטסאפ
+            {c.microCta.buttonLabel}
           </a>
         </div>
       </div>

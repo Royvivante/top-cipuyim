@@ -8,25 +8,28 @@ import { cn } from "@/lib/utils";
 import { useVehicleStore } from "@/stores/vehicle-store";
 import type { VehicleData } from "@/types/vehicle";
 import { trackSelectVehicle } from "@/lib/analytics";
+import type { VehicleSelectorContent } from "@/lib/supabase/queries/homepage";
 
-const SECTION_CONTENT = {
+const DEFAULTS = {
   heading: "מצא מוצרים לרכב שלך",
   subheading: "בחר יצרן, דגם ושנה — ונמצא את המוצרים שמתאימים בדיוק",
-  placeholder: {
+  cta: "הצג מוצרים שמתאימים לרכב שלך",
+  placeholders: {
     make: "יצרן",
     model: "דגם",
     year: "שנה",
   },
-  cta: "הצג מוצרים שמתאימים לרכב שלך",
 };
 
 const EASE_SMOOTH: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 interface VehicleSelectorProps {
   vehicleData: VehicleData[];
+  content?: VehicleSelectorContent | null;
 }
 
-export function VehicleSelector({ vehicleData }: VehicleSelectorProps) {
+export function VehicleSelector({ vehicleData, content }: VehicleSelectorProps) {
+  const sc = { ...DEFAULTS, ...content, placeholders: { ...DEFAULTS.placeholders, ...content?.placeholders } };
   const router = useRouter();
   const selectedMake = useVehicleStore((s) => s.selectedMake);
   const selectedModel = useVehicleStore((s) => s.selectedModel);
@@ -93,10 +96,10 @@ export function VehicleSelector({ vehicleData }: VehicleSelectorProps) {
               <Car className="w-8 h-8 text-brand-orange" strokeWidth={1.6} />
             </div>
             <h2 id="vehicle-selector-heading" className="text-h2 text-brand-white mb-3">
-              {SECTION_CONTENT.heading}
+              {sc.heading}
             </h2>
             <p className="text-text-secondary text-lg">
-              {SECTION_CONTENT.subheading}
+              {sc.subheading}
             </p>
           </div>
 
@@ -105,7 +108,7 @@ export function VehicleSelector({ vehicleData }: VehicleSelectorProps) {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
               {/* Make */}
               <SelectField
-                label={SECTION_CONTENT.placeholder.make}
+                label={sc.placeholders.make}
                 value={selectedMake ?? ""}
                 onChange={(val) => setMake(val)}
                 options={vehicleMakes.map((m) => ({ value: m, label: m }))}
@@ -114,7 +117,7 @@ export function VehicleSelector({ vehicleData }: VehicleSelectorProps) {
 
               {/* Model */}
               <SelectField
-                label={SECTION_CONTENT.placeholder.model}
+                label={sc.placeholders.model}
                 value={selectedModel ?? ""}
                 onChange={(val) => setModel(val)}
                 options={models.map((m) => ({ value: m.name, label: m.name }))}
@@ -123,7 +126,7 @@ export function VehicleSelector({ vehicleData }: VehicleSelectorProps) {
 
               {/* Year */}
               <SelectField
-                label={SECTION_CONTENT.placeholder.year}
+                label={sc.placeholders.year}
                 value={selectedYear != null ? String(selectedYear) : ""}
                 onChange={(val) => setYear(Number(val))}
                 options={[...years]
@@ -146,7 +149,7 @@ export function VehicleSelector({ vehicleData }: VehicleSelectorProps) {
               )}
             >
               <Search className="w-5 h-5" />
-              {SECTION_CONTENT.cta}
+              {sc.cta}
             </button>
           </div>
         </motion.div>
