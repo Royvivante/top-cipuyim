@@ -1,5 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { getSupabase, getImageUrl } from "./helpers";
+import { createStaticClient } from "@/lib/supabase/server";
 import type { Product, ProductImage } from "@/types/product";
 import type { VehicleMatch } from "@/types/vehicle";
 
@@ -92,7 +93,7 @@ function mapProduct(row: ProductRow): Product {
 // ── Query functions ──
 
 async function _getProducts(): Promise<Product[]> {
-  const supabase = await getSupabase();
+  const supabase = createStaticClient();
   const { data, error } = await supabase
     .from("products")
     .select(PRODUCT_SELECT)
@@ -113,7 +114,7 @@ export const getProducts = unstable_cache(_getProducts, ["products-all"], {
 });
 
 async function _getProductBySlug(slug: string): Promise<Product | undefined> {
-  const supabase = await getSupabase();
+  const supabase = createStaticClient();
   const { data, error } = await supabase
     .from("products")
     .select(PRODUCT_SELECT)
@@ -175,7 +176,7 @@ export async function getProductsByCategory(
 }
 
 async function _getBestSellers(): Promise<Product[]> {
-  const supabase = await getSupabase();
+  const supabase = createStaticClient();
   const { data, error } = await supabase
     .from("products")
     .select(PRODUCT_SELECT)
