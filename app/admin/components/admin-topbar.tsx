@@ -20,6 +20,7 @@ import {
   Image as ImageIcon,
   LogOut,
   ExternalLink,
+  Palette,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
@@ -37,6 +38,7 @@ const MOBILE_NAV = [
   { label: "שאלות נפוצות", href: "/admin/faqs", icon: HelpCircle },
   { label: "הגדרות", href: "/admin/settings", icon: Settings },
   { label: "ספריית מדיה", href: "/admin/media", icon: ImageIcon },
+  { label: "עיצוב", href: "/admin/design", icon: Palette },
   { label: "יומן פעילות", href: "/admin/activity", icon: LayoutDashboard },
 ];
 
@@ -57,6 +59,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin/orders": "הזמנות",
   "/admin/coupons": "קופונים",
   "/admin/customers": "לקוחות",
+  "/admin/design": "עיצוב ועריכת נושא",
 };
 
 export function AdminTopbar() {

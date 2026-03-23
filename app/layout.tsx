@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Heebo, Inter } from "next/font/google";
 import { TrackingScripts } from "@/components/tracking-scripts";
+import { ThemeProvider } from "@/components/theme/theme-provider";
+import { getThemeConfig } from "@/lib/actions/theme";
+import { generateThemeCSS } from "@/lib/theme/apply-theme";
 import "./globals.css";
 
 const heebo = Heebo({
@@ -59,16 +62,26 @@ export const viewport: Viewport = {
   maximumScale: 5,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const theme = await getThemeConfig();
+  const themeCSS = theme ? generateThemeCSS(theme) : null;
+
   return (
     <html lang="he" dir="rtl" className={`${heebo.variable} ${inter.variable}`}>
+      <head>
+        {themeCSS && (
+          <style dangerouslySetInnerHTML={{ __html: themeCSS }} />
+        )}
+      </head>
       <body className="bg-brand-black text-text-primary font-body antialiased">
         <TrackingScripts />
-        {children}
+        <ThemeProvider theme={theme}>
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );

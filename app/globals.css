@@ -66,6 +66,14 @@
   --container-max: 80rem; /* 1280px / max-w-7xl */
   --container-padding: 1rem;
   --container-padding-md: 1.5rem;
+
+  /* ---- Theme Overridable ---- */
+  --radius-btn: 0.5rem;
+  --radius-card: 0.75rem;
+  --product-grid-cols: 3;
+  --section-padding: 6rem;
+  --text-hero-size: clamp(2.25rem, 5vw + 1rem, 4.5rem);
+  --heading-weight: 700;
 }
 
 /* ============================================
@@ -187,12 +195,32 @@
 
   /* Section spacing */
   .section-spacing {
-    padding-block: 4rem;
+    padding-block: calc(var(--section-padding) * 0.667);
   }
 
   @media (min-width: 768px) {
     .section-spacing {
-      padding-block: 6rem;
+      padding-block: var(--section-padding);
+    }
+  }
+
+  /* Product grid — columns driven by CSS var */
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  @media (min-width: 640px) {
+    .product-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .product-grid {
+      grid-template-columns: repeat(var(--product-grid-cols), minmax(0, 1fr));
+      gap: 1.5rem;
     }
   }
 
@@ -274,6 +302,16 @@
     transform: translateY(0);
   }
 
+  /* Hide scrollbar (used by carousel variants) */
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
   /* Safe area padding for iOS notch */
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom, 0);
@@ -297,7 +335,7 @@
 
 @layer utilities {
   .text-hero {
-    font-size: clamp(2.25rem, 5vw + 1rem, 4.5rem);
+    font-size: var(--text-hero-size);
     font-weight: 900;
     line-height: 1.05;
     letter-spacing: -0.025em;
@@ -305,20 +343,20 @@
 
   .text-h1 {
     font-size: clamp(2rem, 4vw + 0.5rem, 3rem);
-    font-weight: 700;
+    font-weight: var(--heading-weight, 700);
     line-height: 1.1;
     letter-spacing: -0.025em;
   }
 
   .text-h2 {
     font-size: clamp(1.5rem, 3vw + 0.5rem, 2.25rem);
-    font-weight: 700;
+    font-weight: var(--heading-weight, 700);
     line-height: 1.15;
   }
 
   .text-h3 {
     font-size: clamp(1.125rem, 2vw + 0.25rem, 1.5rem);
-    font-weight: 600;
+    font-weight: var(--heading-weight, 600);
     line-height: 1.3;
   }
 }
