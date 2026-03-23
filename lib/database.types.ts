@@ -220,11 +220,15 @@ export type Database = {
           id: string
           image_path: string
           is_deleted: boolean
+          is_featured: boolean | null
+          is_pinned: boolean
           is_visible: boolean
+          service_type: string | null
           sort_order: number
           title: string
           type: string
           updated_at: string
+          vehicle_info: string | null
         }
         Insert: {
           after_image_path?: string | null
@@ -236,11 +240,15 @@ export type Database = {
           id?: string
           image_path?: string
           is_deleted?: boolean
+          is_featured?: boolean | null
+          is_pinned?: boolean
           is_visible?: boolean
+          service_type?: string | null
           sort_order?: number
           title?: string
           type: string
           updated_at?: string
+          vehicle_info?: string | null
         }
         Update: {
           after_image_path?: string | null
@@ -252,11 +260,15 @@ export type Database = {
           id?: string
           image_path?: string
           is_deleted?: boolean
+          is_featured?: boolean | null
+          is_pinned?: boolean
           is_visible?: boolean
+          service_type?: string | null
           sort_order?: number
           title?: string
           type?: string
           updated_at?: string
+          vehicle_info?: string | null
         }
         Relationships: []
       }

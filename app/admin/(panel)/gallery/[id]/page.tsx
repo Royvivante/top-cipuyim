@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getSupabase } from "@/lib/supabase/queries/helpers";
 import { GalleryForm } from "../gallery-form";
+import type { ServiceType } from "@/lib/validations";
 
 export const metadata = { title: "עריכת פריט גלריה" };
 
@@ -38,6 +39,10 @@ export default async function EditGalleryItemPage({
         afterLabel: item.after_label,
         sortOrder: item.sort_order,
         isVisible: item.is_visible,
+        serviceType: (item.service_type ?? "general") as ServiceType,
+        isFeatured: item.is_featured ?? false,
+        isPinned: item.is_pinned ?? false,
+        vehicleInfo: item.vehicle_info ?? "",
       }}
     />
   );

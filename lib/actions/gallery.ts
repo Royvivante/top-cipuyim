@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { verifyAdmin, logAction } from "./helpers";
-import { validate, galleryItemSchema } from "@/lib/validations";
+import { validate, galleryItemSchema, SERVICE_TYPES } from "@/lib/validations";
 import type { GalleryItemInput } from "@/lib/validations";
 
 type ActionResult =
@@ -12,7 +12,13 @@ type SimpleResult = { success: boolean; error?: string };
 
 function revalidateGallery() {
   revalidatePath("/");
+  revalidatePath("/gallery");
   revalidatePath("/admin/gallery");
+  for (const st of SERVICE_TYPES) {
+    if (st !== "general") {
+      revalidatePath(`/gallery/${st}`);
+    }
+  }
 }
 
 // ── Create Gallery Item ──
@@ -40,6 +46,10 @@ export async function createGalleryItem(
       after_label: data.afterLabel || "אחרי",
       sort_order: data.sortOrder,
       is_visible: data.isVisible,
+      service_type: data.serviceType || "general",
+      is_featured: data.isFeatured ?? false,
+      is_pinned: data.isPinned ?? false,
+      vehicle_info: data.vehicleInfo || "",
     })
     .select("id")
     .single();
@@ -83,6 +93,10 @@ export async function updateGalleryItem(
       after_label: data.afterLabel || "אחרי",
       sort_order: data.sortOrder,
       is_visible: data.isVisible,
+      service_type: data.serviceType || "general",
+      is_featured: data.isFeatured ?? false,
+      is_pinned: data.isPinned ?? false,
+      vehicle_info: data.vehicleInfo || "",
     })
     .eq("id", id);
 
@@ -194,4 +208,64 @@ export async function moveGalleryItemOrder(
   });
   revalidateGallery();
   return { success: true };
+}
+
+// ── AI Suggest Gallery Content ──
+
+export async function suggestGalleryContent(
+  serviceType: string,
+  vehicleInfo: string
+): Promise<{ success: true; title: string; description: string } | { success: false; error: string }> {
+  const { error: authError } = await verifyAdmin();
+  if (authError) return { success: false, error: authError };
+
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) return { success: false, error: "ANTHROPIC_API_KEY not configured" };
+
+  const serviceLabels: Record<string, string> = {
+    general: "כללי",
+    ppf: "ציפוי PPF",
+    tinting: "חלונות כהים",
+    ceramic: "ציפוי קרמי",
+    wrapping: "ראפינג",
+    accessories: "אביזרים",
+  };
+
+  const serviceLabel = serviceLabels[serviceType] || serviceType;
+
+  try {
+    const { default: Anthropic } = await import("@anthropic-ai/sdk");
+    const client = new Anthropic({ apiKey });
+
+    const msg = await client.messages.create({
+      model: "claude-sonnet-4-5-20250929",
+      max_tokens: 300,
+      messages: [
+        {
+          role: "user",
+          content: `אתה כותב תוכן שיווקי לעסק ישראלי לציפויי רכב בשם "TOP ציפויים".
+כתוב כותרת קצרה (עד 8 מילים) ותיאור קצר (משפט אחד-שניים) בעברית לפריט גלריה.
+סוג שירות: ${serviceLabel}
+${vehicleInfo ? `רכב: ${vehicleInfo}` : "ללא פרטי רכב ספציפיים"}
+
+החזר JSON בדיוק בפורמט:
+{"title":"...","description":"..."}`,
+        },
+      ],
+    });
+
+    const text = msg.content[0].type === "text" ? msg.content[0].text : "";
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) return { success: false, error: "תגובה לא תקינה מ-AI" };
+
+    const parsed = JSON.parse(jsonMatch[0]);
+    return {
+      success: true,
+      title: String(parsed.title || ""),
+      description: String(parsed.description || ""),
+    };
+  } catch (err) {
+    console.error("suggestGalleryContent error:", err);
+    return { success: false, error: "שגיאה ביצירת הצעה" };
+  }
 }
