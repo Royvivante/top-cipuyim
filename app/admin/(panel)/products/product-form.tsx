@@ -261,11 +261,7 @@ export function ProductForm({
       setSaving(false);
       return;
     }
-    if (!form.sku.trim()) {
-      setError("SKU חובה");
-      setSaving(false);
-      return;
-    }
+
     if (form.price <= 0) {
       setError("המחיר חייב להיות גדול מ-0");
       setSaving(false);
@@ -393,7 +389,7 @@ export function ProductForm({
               min={0}
             />
           </FormField>
-          <FormField label="SKU *">
+          <FormField label="SKU">
             <input
               type="text"
               value={form.sku}
