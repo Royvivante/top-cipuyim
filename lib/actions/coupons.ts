@@ -62,7 +62,7 @@ export async function validateCoupon(
   }
 
   const discountAmount = calculateDiscount(
-    coupon.discount_type,
+    coupon.discount_type as "percentage" | "fixed",
     coupon.discount_value,
     cartTotal
   );
