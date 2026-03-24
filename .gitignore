@@ -32,3 +32,11 @@ Thumbs.db
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+.vercel
+
+# claude settings (may contain secrets in allow-list commands)
+.claude/settings.local.json
+
+# dev scripts (may contain local config)
+scripts/

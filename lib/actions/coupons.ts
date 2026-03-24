@@ -17,6 +17,19 @@ interface CouponInput {
   isActive?: boolean;
 }
 
+// ── Pure discount calculation (extracted for testability) ──
+
+export function calculateDiscount(
+  discountType: "percentage" | "fixed",
+  discountValue: number,
+  cartTotal: number
+): number {
+  if (discountType === "percentage") {
+    return Math.round((cartTotal * discountValue) / 100 * 100) / 100;
+  }
+  return Math.min(discountValue, cartTotal);
+}
+
 // ── Storefront: Validate coupon ──
 
 export async function validateCoupon(
@@ -60,12 +73,11 @@ export async function validateCoupon(
     };
   }
 
-  let discountAmount: number;
-  if (coupon.discount_type === "percentage") {
-    discountAmount = Math.round(cartTotal * coupon.discount_value / 100 * 100) / 100;
-  } else {
-    discountAmount = Math.min(coupon.discount_value, cartTotal);
-  }
+  const discountAmount = calculateDiscount(
+    coupon.discount_type,
+    coupon.discount_value,
+    cartTotal
+  );
 
   return {
     valid: true,
