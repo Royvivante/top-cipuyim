@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { checkoutSchema, orderStatusSchema, paymentStatusSchema } from "@/lib/validations";
-import { calculateOrderTotals } from "@/lib/actions/orders";
+import { calculateOrderTotals } from "@/lib/utils/order-math";
 
 describe("checkoutSchema", () => {
   it("accepts valid input", () => {

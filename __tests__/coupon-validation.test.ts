@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { calculateDiscount } from "@/lib/actions/coupons";
+import { calculateDiscount } from "@/lib/utils/order-math";
 
 describe("calculateDiscount", () => {
   describe("percentage discount", () => {

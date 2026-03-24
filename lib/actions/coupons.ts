@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { verifyAdmin, logAction } from "./helpers";
+import { calculateDiscount } from "@/lib/utils/order-math";
 
 type SimpleResult = { success: boolean; error?: string };
 
@@ -15,19 +16,6 @@ interface CouponInput {
   startsAt?: string;
   expiresAt?: string | null;
   isActive?: boolean;
-}
-
-// ── Pure discount calculation (extracted for testability) ──
-
-export function calculateDiscount(
-  discountType: "percentage" | "fixed",
-  discountValue: number,
-  cartTotal: number
-): number {
-  if (discountType === "percentage") {
-    return Math.round((cartTotal * discountValue) / 100 * 100) / 100;
-  }
-  return Math.min(discountValue, cartTotal);
 }
 
 // ── Storefront: Validate coupon ──
