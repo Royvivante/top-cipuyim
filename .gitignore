@@ -40,3 +40,6 @@ next-env.d.ts
 
 # dev scripts (may contain local config)
 scripts/
+
+# supabase temp files
+supabase/.temp/
