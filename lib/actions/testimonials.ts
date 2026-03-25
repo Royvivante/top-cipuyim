@@ -47,7 +47,7 @@ export async function createTestimonial(
 
   if (error || !row) {
     console.error("createTestimonial error:", error);
-    return { success: false, error: error?.message ?? "שגיאה ביצירת המלצה" };
+    return { success: false, error: "שגיאה ביצירת המלצה" };
   }
 
   await logAction(supabase, userId, "create", "testimonials", row.id);
@@ -87,7 +87,7 @@ export async function updateTestimonial(
 
   if (error) {
     console.error("updateTestimonial error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בעדכון ההמלצה" };
   }
 
   await logAction(supabase, userId, "update", "testimonials", id);
@@ -108,7 +108,7 @@ export async function deleteTestimonial(id: string): Promise<SimpleResult> {
 
   if (error) {
     console.error("deleteTestimonial error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה במחיקת ההמלצה" };
   }
 
   await logAction(supabase, userId, "delete", "testimonials", id);
@@ -132,7 +132,7 @@ export async function toggleTestimonialApproval(
 
   if (error) {
     console.error("toggleTestimonialApproval error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בעדכון אישור ההמלצה" };
   }
 
   await logAction(
@@ -162,7 +162,7 @@ export async function reorderTestimonials(
 
     if (error) {
       console.error("reorderTestimonials error:", error);
-      return { success: false, error: error.message };
+      return { success: false, error: "שגיאה בשינוי סדר ההמלצות" };
     }
   }
 

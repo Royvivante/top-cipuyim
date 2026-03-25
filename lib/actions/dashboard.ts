@@ -1,6 +1,6 @@
 "use server";
 
-import { getSupabase } from "@/lib/supabase/queries/helpers";
+import { verifyAdmin } from "./helpers";
 
 export interface DashboardMetrics {
   totalRevenue: number;
@@ -21,7 +21,10 @@ export interface DashboardMetrics {
 export async function getDashboardMetrics(
   period: "7d" | "30d"
 ): Promise<DashboardMetrics> {
-  const supabase = await getSupabase();
+  const { supabase, error: authError } = await verifyAdmin();
+  if (!supabase) {
+    throw new Error("אין הרשאות");
+  }
   const now = new Date();
   const days = period === "7d" ? 7 : 30;
   const periodStart = new Date(now);

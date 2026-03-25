@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Lock, Mail, Eye, EyeOff, AlertCircle } from "lucide-react";
+import { Lock, Mail, Eye, EyeOff, AlertCircle, CheckCircle } from "lucide-react";
 import Image from "next/image";
+import { checkLoginRateLimit, requestPasswordReset } from "@/lib/actions/auth";
 
 export function LoginForm() {
   const [email, setEmail] = useState("");
@@ -12,16 +13,28 @@ export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showReset, setShowReset] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const redirectTo = searchParams.get("redirect") ?? "/admin";
+  const rawRedirect = searchParams.get("redirect") ?? "/admin";
+  // Prevent open redirect: only allow relative paths starting with /admin
+  const redirectTo = rawRedirect.startsWith("/admin") ? rawRedirect : "/admin";
   const unauthorized = searchParams.get("error") === "unauthorized";
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setLoading(true);
+
+    // Server-side rate limiting
+    const rl = await checkLoginRateLimit();
+    if (!rl.allowed) {
+      setError("יותר מדי ניסיונות. נסו שוב בעוד דקה.");
+      setLoading(false);
+      return;
+    }
 
     const supabase = createClient();
     const { error: authError } = await supabase.auth.signInWithPassword({
@@ -30,11 +43,8 @@ export function LoginForm() {
     });
 
     if (authError) {
-      setError(
-        authError.message === "Invalid login credentials"
-          ? "אימייל או סיסמה שגויים"
-          : authError.message
-      );
+      // Always show generic error to prevent user enumeration
+      setError("אימייל או סיסמה שגויים");
       setLoading(false);
       return;
     }
@@ -133,7 +143,54 @@ export function LoginForm() {
         >
           {loading ? "מתחבר..." : "כניסה"}
         </button>
+
+        {/* Forgot Password */}
+        <button
+          type="button"
+          onClick={() => setShowReset(!showReset)}
+          className="w-full text-sm text-white/40 hover:text-white/60 transition-colors"
+        >
+          שכחתי סיסמה
+        </button>
       </form>
+
+      {/* Password Reset */}
+      {showReset && (
+        <div className="mt-4 p-4 bg-white/5 border border-white/10 rounded-lg">
+          {resetSent ? (
+            <div className="flex items-center gap-2 text-green-400 text-sm">
+              <CheckCircle className="w-4 h-4 shrink-0" />
+              <span>אם הכתובת קיימת במערכת, נשלח אליה קישור לאיפוס סיסמה.</span>
+            </div>
+          ) : (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!email.trim()) {
+                  setError("יש להזין כתובת אימייל");
+                  return;
+                }
+                setLoading(true);
+                await requestPasswordReset(email);
+                setResetSent(true);
+                setLoading(false);
+              }}
+              className="space-y-3"
+            >
+              <p className="text-sm text-white/60">
+                הזינו את כתובת האימייל ונשלח קישור לאיפוס סיסמה
+              </p>
+              <button
+                type="submit"
+                disabled={loading || !email.trim()}
+                className="w-full bg-white/10 hover:bg-white/15 disabled:opacity-50 text-white text-sm py-2 rounded-lg transition-colors"
+              >
+                {loading ? "שולח..." : "שלח קישור איפוס"}
+              </button>
+            </form>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -40,7 +40,7 @@ export async function updateCustomerTags(
 
   if (error) {
     console.error("updateCustomerTags error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בעדכון תגיות הלקוח" };
   }
 
   await logAction(supabase, userId, "update_tags", "customers", customerId, { tags });

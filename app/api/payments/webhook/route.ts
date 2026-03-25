@@ -5,8 +5,19 @@ import { confirmReservations, releaseReservations } from "@/lib/payments/stock-r
 import { revalidatePath } from "next/cache";
 import { sendEmail, sendAdminEmail } from "@/lib/email/send";
 import { orderConfirmationEmail, newOrderAdminEmail } from "@/lib/email/templates";
+import { webhookRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
+  // Rate limit: 60 requests per minute per IP
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const rl = webhookRateLimit.check(ip);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: { "Retry-After": String(Math.ceil(rl.retryAfterMs / 1000)) } }
+    );
+  }
+
   const provider = getPaymentProvider();
   const body = await request.text();
   const headers = request.headers;

@@ -62,7 +62,7 @@ export async function createCategory(
     console.error("createCategory insert error:", insertError);
     return {
       success: false,
-      error: insertError?.message ?? "שגיאה ביצירת הקטגוריה",
+      error: "שגיאה ביצירת הקטגוריה",
     };
   }
 
@@ -116,7 +116,7 @@ export async function updateCategory(
 
   if (updateError) {
     console.error("updateCategory error:", updateError);
-    return { success: false, error: updateError.message };
+    return { success: false, error: "שגיאה בעדכון הקטגוריה" };
   }
 
   await logAction(supabase, userId, "update", "categories", id);
@@ -156,7 +156,7 @@ export async function deleteCategory(id: string): Promise<SimpleResult> {
 
   if (error) {
     console.error("deleteCategory error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה במחיקת הקטגוריה" };
   }
 
   await logAction(supabase, userId, "delete", "categories", id);
@@ -180,7 +180,7 @@ export async function toggleCategoryVisibility(
 
   if (error) {
     console.error("toggleCategoryVisibility error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בעדכון נראות הקטגוריה" };
   }
 
   await logAction(supabase, userId, "update", "categories", id, {
@@ -255,7 +255,7 @@ export async function updateCategorySortOrder(
 
   if (error) {
     console.error("updateCategorySortOrder error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בעדכון סדר הקטגוריה" };
   }
 
   await logAction(supabase, userId, "reorder", "categories", id, {
@@ -281,7 +281,7 @@ export async function reorderCategories(
 
     if (error) {
       console.error("reorderCategories error:", error);
-      return { success: false, error: error.message };
+      return { success: false, error: "שגיאה בשינוי סדר הקטגוריות" };
     }
   }
 

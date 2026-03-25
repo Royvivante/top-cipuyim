@@ -10,6 +10,9 @@ import { getPaymentProvider } from "@/lib/payments";
 import { reserveStock, releaseReservations } from "@/lib/payments/stock-reservation";
 import { sendEmail } from "@/lib/email/send";
 import { orderStatusUpdateEmail, getStatusLabelHe } from "@/lib/email/templates";
+import { calculateOrderTotals } from "@/lib/utils/order-math";
+import { checkoutRateLimit } from "@/lib/rate-limit";
+import { getClientIp } from "./helpers";
 
 type SimpleResult = { success: boolean; error?: string };
 
@@ -50,6 +53,13 @@ export async function createOrder(
   utmMedium?: string,
   utmCampaign?: string
 ): Promise<CreateOrderResult | CreateOrderError> {
+  // Rate limit checkout attempts
+  const ip = await getClientIp();
+  const rl = checkoutRateLimit.check(`checkout:${ip}`);
+  if (!rl.allowed) {
+    return { success: false, error: "יותר מדי בקשות. נסו שוב בעוד דקה." };
+  }
+
   const parsed = validate(checkoutSchema, customerInput);
   if (!parsed.success) return { success: false, error: parsed.error };
   const customer = parsed.data;
@@ -85,25 +95,11 @@ export async function createOrder(
   }
 
   // Server-side price calculation
-  const orderItems = items.map((item) => {
-    const product = productMap.get(item.productId)!;
-    const unitPrice = product.sale_price ?? product.price;
-    return {
-      productId: item.productId,
-      productName: product.name,
-      productSku: product.sku,
-      price: unitPrice,
-      quantity: item.quantity,
-      lineTotal: unitPrice * item.quantity,
-    };
-  });
-
-  const subtotal = orderItems.reduce((sum, i) => sum + i.lineTotal, 0);
-  const itemCount = orderItems.reduce((sum, i) => sum + i.quantity, 0);
-
-  // Apply discount
-  const validDiscount = discountAmount && discountAmount > 0 ? Math.min(discountAmount, subtotal) : 0;
-  const total = subtotal - validDiscount;
+  const { orderItems, subtotal, itemCount, validDiscount, total } = calculateOrderTotals(
+    products,
+    items,
+    discountAmount
+  );
 
   // Generate order number
   const { data: orderNumResult, error: seqError } = await supabase.rpc(
@@ -413,7 +409,7 @@ export async function updateOrderStatus(
 
   if (error) {
     console.error("updateOrderStatus error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בעדכון סטטוס ההזמנה" };
   }
 
   // Status log
@@ -506,7 +502,7 @@ export async function cancelOrder(orderId: string): Promise<SimpleResult> {
 
   if (updateError) {
     console.error("cancelOrder status update error:", updateError);
-    return { success: false, error: updateError.message };
+    return { success: false, error: "שגיאה בביטול ההזמנה" };
   }
 
   // Status log
@@ -718,7 +714,7 @@ export async function adjustStock(
 
   if (updateError) {
     console.error("adjustStock error:", updateError);
-    return { success: false, error: updateError.message };
+    return { success: false, error: "שגיאה בעדכון המלאי" };
   }
 
   await supabase.from("inventory_logs").insert({

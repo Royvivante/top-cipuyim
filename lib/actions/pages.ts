@@ -52,7 +52,7 @@ export async function createPage(input: StaticPageInput): Promise<ActionResult> 
 
   if (error || !row) {
     console.error("createPage error:", error);
-    return { success: false, error: error?.message ?? "שגיאה ביצירת דף" };
+    return { success: false, error: "שגיאה ביצירת דף" };
   }
 
   await logAction(supabase, userId, "create", "static_pages", row.id);
@@ -106,7 +106,7 @@ export async function updatePage(
 
   if (error) {
     console.error("updatePage error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בעדכון הדף" };
   }
 
   await logAction(supabase, userId, "update", "static_pages", id);
@@ -137,7 +137,7 @@ export async function deletePage(id: string): Promise<SimpleResult> {
 
   if (error) {
     console.error("deletePage error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה במחיקת הדף" };
   }
 
   await logAction(supabase, userId, "delete", "static_pages", id);
@@ -167,7 +167,7 @@ export async function togglePagePublish(
 
   if (error) {
     console.error("togglePagePublish error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בעדכון סטטוס הפרסום" };
   }
 
   await logAction(supabase, userId, "update", "static_pages", id, {

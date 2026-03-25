@@ -37,23 +37,28 @@ export async function getCategories(): Promise<Category[]> {
     return [];
   }
 
-  // Fetch product counts per category in one query
-  const { data: counts, error: countError } = await supabase
-    .from("products")
-    .select("category_id")
-    .eq("is_deleted", false);
-
-  if (countError) {
-    console.error("getCategories count error:", countError);
-    // Return categories with 0 counts as fallback
-    return categories.map((cat) =>
-      mapCategory({ ...cat, product_count: 0 })
-    );
-  }
-
+  // Fetch product counts per category efficiently using only category_id
+  const categoryIds = categories.map((c) => c.id);
   const countMap = new Map<string, number>();
-  for (const row of counts ?? []) {
-    countMap.set(row.category_id, (countMap.get(row.category_id) ?? 0) + 1);
+
+  if (categoryIds.length > 0) {
+    // Fetch only the needed category_ids, not all products
+    const { data: counts, error: countError } = await supabase
+      .from("products")
+      .select("category_id")
+      .eq("is_deleted", false)
+      .in("category_id", categoryIds);
+
+    if (countError) {
+      console.error("getCategories count error:", countError);
+      return categories.map((cat) =>
+        mapCategory({ ...cat, product_count: 0 })
+      );
+    }
+
+    for (const row of counts ?? []) {
+      countMap.set(row.category_id, (countMap.get(row.category_id) ?? 0) + 1);
+    }
   }
 
   return categories.map((cat) =>
