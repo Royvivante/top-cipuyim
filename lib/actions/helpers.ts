@@ -32,10 +32,10 @@ export async function getClientIp(): Promise<string> {
   return hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
 }
 
-export function checkRateLimit(
+export async function checkRateLimit(
   limiter: RateLimit,
   key: string
-): RateLimitResult {
+): Promise<RateLimitResult> {
   return limiter.check(key);
 }
 
