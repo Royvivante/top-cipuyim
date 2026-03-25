@@ -38,7 +38,7 @@ export async function createFaq(input: FaqInput): Promise<ActionResult> {
 
   if (error || !row) {
     console.error("createFaq error:", error);
-    return { success: false, error: error?.message ?? "שגיאה ביצירת שאלה" };
+    return { success: false, error: "שגיאה ביצירת שאלה" };
   }
 
   await logAction(supabase, userId, "create", "faqs", row.id);
@@ -71,7 +71,7 @@ export async function updateFaq(
 
   if (error) {
     console.error("updateFaq error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בעדכון השאלה" };
   }
 
   await logAction(supabase, userId, "update", "faqs", id);
@@ -92,7 +92,7 @@ export async function deleteFaq(id: string): Promise<SimpleResult> {
 
   if (error) {
     console.error("deleteFaq error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה במחיקת השאלה" };
   }
 
   await logAction(supabase, userId, "delete", "faqs", id);
@@ -116,7 +116,7 @@ export async function toggleFaqVisibility(
 
   if (error) {
     console.error("toggleFaqVisibility error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בעדכון נראות השאלה" };
   }
 
   await logAction(supabase, userId, "update", "faqs", id, {
@@ -159,7 +159,7 @@ export async function addFaqItems(
 
   if (error) {
     console.error("addFaqItems error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בהוספת שאלות" };
   }
 
   await logAction(supabase, userId, "create", "faqs", null, {
@@ -206,14 +206,14 @@ export async function moveFaqOrder(
     .update({ sort_order: swap.sort_order })
     .eq("id", current.id);
 
-  if (err1) return { success: false, error: err1.message };
+  if (err1) return { success: false, error: "שגיאה בשינוי סדר השאלות" };
 
   const { error: err2 } = await supabase
     .from("faqs")
     .update({ sort_order: current.sort_order })
     .eq("id", swap.id);
 
-  if (err2) return { success: false, error: err2.message };
+  if (err2) return { success: false, error: "שגיאה בשינוי סדר השאלות" };
 
   await logAction(supabase, userId, "reorder", "faqs", id, { direction });
   revalidateFaqs();

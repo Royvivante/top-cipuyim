@@ -1,7 +1,9 @@
 "use server";
 
+import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { RateLimit, RateLimitResult } from "@/lib/rate-limit";
 
 // ── Verify Admin ──
 // Returns supabase client + userId for audit logging
@@ -21,6 +23,20 @@ export async function verifyAdmin(): Promise<AdminAuth> {
   }
 
   return { supabase, userId: user.id, error: null };
+}
+
+// ── Rate Limit Helper for Server Actions ──
+
+export async function getClientIp(): Promise<string> {
+  const hdrs = await headers();
+  return hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+}
+
+export function checkRateLimit(
+  limiter: RateLimit,
+  key: string
+): RateLimitResult {
+  return limiter.check(key);
 }
 
 // ── Audit Log ──

@@ -98,7 +98,7 @@ export async function saveSectionDraft(
 
   if (error) {
     console.error("saveSectionDraft error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בשמירת הטיוטה" };
   }
 
   await logAction(supabase, userId, "update", "homepage_sections", id, {
@@ -138,7 +138,7 @@ export async function publishSection(id: string): Promise<SimpleResult> {
 
   if (error) {
     console.error("publishSection error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בפרסום הסקשן" };
   }
 
   await logAction(supabase, userId, "publish", "homepage_sections", id);
@@ -159,7 +159,7 @@ export async function discardDraft(id: string): Promise<SimpleResult> {
 
   if (error) {
     console.error("discardDraft error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בביטול הטיוטה" };
   }
 
   await logAction(supabase, userId, "update", "homepage_sections", id, {
@@ -185,7 +185,7 @@ export async function toggleSectionVisibility(
 
   if (error) {
     console.error("toggleSectionVisibility error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בעדכון נראות הסקשן" };
   }
 
   await logAction(supabase, userId, "update", "homepage_sections", id, {
@@ -212,7 +212,7 @@ export async function toggleSectionPublished(
 
   if (error) {
     console.error("toggleSectionPublished error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בעדכון סטטוס הפרסום" };
   }
 
   await logAction(
@@ -242,7 +242,7 @@ export async function reorderSections(
 
     if (error) {
       console.error("reorderSections error:", error);
-      return { success: false, error: error.message };
+      return { success: false, error: "שגיאה בשינוי סדר הסקשנים" };
     }
   }
 
@@ -294,7 +294,7 @@ export async function addSection(
 
   if (error) {
     console.error("addSection error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בהוספת סקשן" };
   }
 
   await logAction(supabase, userId, "create", "homepage_sections", null, {
@@ -320,7 +320,7 @@ export async function deleteSection(id: string): Promise<SimpleResult> {
 
   if (error) {
     console.error("deleteSection error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה במחיקת הסקשן" };
   }
 
   await logAction(supabase, userId, "delete", "homepage_sections", id);
@@ -370,7 +370,7 @@ export async function duplicateSection(id: string): Promise<SimpleResult> {
 
   if (error) {
     console.error("duplicateSection error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בשכפול הסקשן" };
   }
 
   await logAction(supabase, userId, "create", "homepage_sections", null, {
@@ -398,7 +398,7 @@ export async function updateSectionVariant(
 
   if (error) {
     console.error("updateSectionVariant error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בעדכון וריאנט הסקשן" };
   }
 
   await logAction(supabase, userId, "update", "homepage_sections", id, {
@@ -439,7 +439,7 @@ export async function bulkPublishSections(
 
     if (error) {
       console.error("bulkPublishSections error:", error);
-      return { success: false, error: error.message };
+      return { success: false, error: "שגיאה בפרסום הסקשנים" };
     }
   }
 
@@ -485,7 +485,7 @@ export async function saveAsTemplate(
 
   if (error) {
     console.error("saveAsTemplate error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בשמירת התבנית" };
   }
 
   await logAction(supabase, userId, "create", "section_templates", null, {
@@ -512,7 +512,7 @@ export async function deleteCustomTemplate(
 
   if (error) {
     console.error("deleteCustomTemplate error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה במחיקת התבנית" };
   }
 
   await logAction(supabase, userId, "delete", "section_templates", templateId);
@@ -555,14 +555,14 @@ export async function moveSectionOrder(
     .update({ sort_order: swap.sort_order })
     .eq("id", current.id);
 
-  if (err1) return { success: false, error: err1.message };
+  if (err1) return { success: false, error: "שגיאה בשינוי סדר הסקשנים" };
 
   const { error: err2 } = await supabase
     .from("homepage_sections")
     .update({ sort_order: current.sort_order })
     .eq("id", swap.id);
 
-  if (err2) return { success: false, error: err2.message };
+  if (err2) return { success: false, error: "שגיאה בשינוי סדר הסקשנים" };
 
   await logAction(supabase, userId, "reorder", "homepage_sections", id, {
     direction,

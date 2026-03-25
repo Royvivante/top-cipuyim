@@ -1,4 +1,14 @@
 import { NextResponse } from "next/server";
+
+/** Constant-time string comparison to prevent timing attacks */
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let result = 0;
+  for (let i = 0; i < a.length; i++) {
+    result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return result === 0;
+}
 import { createServiceClient } from "@/lib/supabase/service";
 import { sendEmail } from "@/lib/email/send";
 import { abandonedCheckoutReminderEmail } from "@/lib/email/templates";
@@ -14,7 +24,17 @@ export async function GET(request: Request) {
   const authHeader = request.headers.get("authorization");
   const cronSecret = process.env.CRON_SECRET;
 
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+  // Always require CRON_SECRET — reject if not configured or mismatch
+  if (!cronSecret || !authHeader) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // Constant-time comparison to prevent timing attacks
+  const expected = `Bearer ${cronSecret}`;
+  if (
+    expected.length !== authHeader.length ||
+    !constantTimeEqual(expected, authHeader)
+  ) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

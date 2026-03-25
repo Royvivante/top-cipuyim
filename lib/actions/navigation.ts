@@ -43,7 +43,7 @@ export async function createNavLink(
 
   if (error || !row) {
     console.error("createNavLink error:", error);
-    return { success: false, error: error?.message ?? "שגיאה ביצירת קישור" };
+    return { success: false, error: "שגיאה ביצירת קישור" };
   }
 
   await logAction(supabase, userId, "create", "nav_links", row.id);
@@ -79,7 +79,7 @@ export async function updateNavLink(
 
   if (error) {
     console.error("updateNavLink error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בעדכון הקישור" };
   }
 
   await logAction(supabase, userId, "update", "nav_links", id);
@@ -97,7 +97,7 @@ export async function deleteNavLink(id: string): Promise<SimpleResult> {
 
   if (error) {
     console.error("deleteNavLink error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה במחיקת הקישור" };
   }
 
   await logAction(supabase, userId, "delete", "nav_links", id);
@@ -121,7 +121,7 @@ export async function toggleNavLinkVisibility(
 
   if (error) {
     console.error("toggleNavLinkVisibility error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בעדכון נראות הקישור" };
   }
 
   await logAction(supabase, userId, "update", "nav_links", id, {
@@ -169,14 +169,14 @@ export async function moveNavLinkOrder(
     .update({ sort_order: swap.sort_order })
     .eq("id", current.id);
 
-  if (err1) return { success: false, error: err1.message };
+  if (err1) return { success: false, error: "שגיאה בשינוי הסדר" };
 
   const { error: err2 } = await supabase
     .from("nav_links")
     .update({ sort_order: current.sort_order })
     .eq("id", swap.id);
 
-  if (err2) return { success: false, error: err2.message };
+  if (err2) return { success: false, error: "שגיאה בשינוי הסדר" };
 
   await logAction(supabase, userId, "reorder", "nav_links", id, {
     direction,

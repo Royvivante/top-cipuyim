@@ -42,7 +42,11 @@ export async function listMedia(opts: {
     query = query.eq("folder", opts.folder);
   }
   if (opts.search) {
-    query = query.or(`filename.ilike.%${opts.search}%,alt_text.ilike.%${opts.search}%`);
+    // Sanitize search input to prevent filter injection
+    const sanitized = opts.search.replace(/[%_,().]/g, "");
+    if (sanitized.length > 0) {
+      query = query.or(`filename.ilike.%${sanitized}%,alt_text.ilike.%${sanitized}%`);
+    }
   }
 
   const { data, count, error } = await query;
@@ -79,7 +83,7 @@ export async function registerMedia(input: {
 
   if (error) {
     console.error("registerMedia error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה ברישום המדיה" };
   }
 
   await logAction(supabase, userId, "create", "media_library", null, {
@@ -122,7 +126,7 @@ export async function deleteMedia(id: string): Promise<SimpleResult> {
 
   if (error) {
     console.error("deleteMedia error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה במחיקת המדיה" };
   }
 
   await logAction(supabase, userId, "delete", "media_library", id, {
@@ -161,7 +165,7 @@ export async function bulkDeleteMedia(ids: string[]): Promise<SimpleResult> {
 
   if (error) {
     console.error("bulkDeleteMedia error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה במחיקת קבצי מדיה" };
   }
 
   await logAction(supabase, userId, "delete", "media_library", null, {
@@ -182,7 +186,7 @@ export async function updateMediaAlt(id: string, altText: string): Promise<Simpl
     .eq("id", id);
 
   if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בעדכון טקסט חלופי" };
   }
   return { success: true };
 }

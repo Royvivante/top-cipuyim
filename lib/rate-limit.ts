@@ -12,7 +12,7 @@ interface RateLimitConfig {
   windowMs: number;
 }
 
-interface RateLimitResult {
+export interface RateLimitResult {
   allowed: boolean;
   remaining: number;
   retryAfterMs: number;
@@ -83,5 +83,29 @@ export const aiRateLimit = new RateLimit({
 /** Webhook route: 60 requests per minute per IP */
 export const webhookRateLimit = new RateLimit({
   maxRequests: 60,
+  windowMs: 60_000,
+});
+
+/** Login: 5 attempts per minute per IP (brute force protection) */
+export const loginRateLimit = new RateLimit({
+  maxRequests: 5,
+  windowMs: 60_000,
+});
+
+/** Checkout / order creation: 10 per minute per IP */
+export const checkoutRateLimit = new RateLimit({
+  maxRequests: 10,
+  windowMs: 60_000,
+});
+
+/** Coupon validation: 10 per minute per IP */
+export const couponRateLimit = new RateLimit({
+  maxRequests: 10,
+  windowMs: 60_000,
+});
+
+/** Public search: 30 per minute per IP */
+export const searchRateLimit = new RateLimit({
+  maxRequests: 30,
   windowMs: 60_000,
 });

@@ -58,7 +58,7 @@ export async function createGalleryItem(
     console.error("createGalleryItem error:", error);
     return {
       success: false,
-      error: error?.message ?? "שגיאה ביצירת פריט גלריה",
+      error: "שגיאה ביצירת פריט גלריה",
     };
   }
 
@@ -102,7 +102,7 @@ export async function updateGalleryItem(
 
   if (error) {
     console.error("updateGalleryItem error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בעדכון פריט גלריה" };
   }
 
   await logAction(supabase, userId, "update", "gallery_items", id);
@@ -123,7 +123,7 @@ export async function deleteGalleryItem(id: string): Promise<SimpleResult> {
 
   if (error) {
     console.error("deleteGalleryItem error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה במחיקת פריט גלריה" };
   }
 
   await logAction(supabase, userId, "delete", "gallery_items", id);
@@ -147,7 +147,7 @@ export async function toggleGalleryItemVisibility(
 
   if (error) {
     console.error("toggleGalleryItemVisibility error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בעדכון נראות הפריט" };
   }
 
   await logAction(supabase, userId, "update", "gallery_items", id, {
@@ -194,14 +194,14 @@ export async function moveGalleryItemOrder(
     .update({ sort_order: swap.sort_order })
     .eq("id", current.id);
 
-  if (err1) return { success: false, error: err1.message };
+  if (err1) return { success: false, error: "שגיאה בשינוי סדר הפריטים" };
 
   const { error: err2 } = await supabase
     .from("gallery_items")
     .update({ sort_order: current.sort_order })
     .eq("id", swap.id);
 
-  if (err2) return { success: false, error: err2.message };
+  if (err2) return { success: false, error: "שגיאה בשינוי סדר הפריטים" };
 
   await logAction(supabase, userId, "reorder", "gallery_items", id, {
     direction,

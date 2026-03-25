@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { verifyAdmin, logAction } from "./helpers";
 import { calculateDiscount } from "@/lib/utils/order-math";
+import { couponRateLimit } from "@/lib/rate-limit";
+import { getClientIp } from "./helpers";
 
 type SimpleResult = { success: boolean; error?: string };
 
@@ -27,6 +29,13 @@ export async function validateCoupon(
   | { valid: true; discountType: string; discountValue: number; discountAmount: number }
   | { valid: false; error: string }
 > {
+  // Rate limit coupon validation to prevent brute force
+  const ip = await getClientIp();
+  const rl = couponRateLimit.check(`coupon:${ip}`);
+  if (!rl.allowed) {
+    return { valid: false, error: "יותר מדי ניסיונות. נסו שוב בעוד דקה." };
+  }
+
   const supabase = await createClient();
 
   const { data: coupon, error } = await supabase
@@ -128,7 +137,7 @@ export async function createCoupon(input: CouponInput): Promise<SimpleResult> {
       return { success: false, error: "קוד קופון כבר קיים" };
     }
     console.error("createCoupon error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה ביצירת הקופון" };
   }
 
   await logAction(supabase, userId, "create", "coupons", null, { code: input.code });
@@ -160,7 +169,7 @@ export async function updateCoupon(
 
   if (error) {
     console.error("updateCoupon error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בעדכון הקופון" };
   }
 
   await logAction(supabase, userId, "update", "coupons", id, updateData);
@@ -176,7 +185,7 @@ export async function deleteCoupon(id: string): Promise<SimpleResult> {
 
   if (error) {
     console.error("deleteCoupon error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה במחיקת הקופון" };
   }
 
   await logAction(supabase, userId, "delete", "coupons", id);
