@@ -33,7 +33,7 @@ export async function updateGalleryPageConfig(
 
   if (error) {
     console.error("updateGalleryPageConfig error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בעדכון הגדרות הגלריה" };
   }
 
   await logAction(supabase, userId, "update", "gallery_page_config");

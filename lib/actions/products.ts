@@ -64,7 +64,7 @@ export async function createProduct(input: ProductInput): Promise<ActionResult> 
 
   if (insertError || !product) {
     console.error("createProduct insert error:", insertError);
-    return { success: false, error: insertError?.message ?? "שגיאה ביצירת המוצר" };
+    return { success: false, error: "שגיאה ביצירת המוצר" };
   }
 
   // Insert images
@@ -154,7 +154,7 @@ export async function updateProduct(
 
   if (updateError) {
     console.error("updateProduct error:", updateError);
-    return { success: false, error: updateError.message };
+    return { success: false, error: "שגיאה בעדכון המוצר" };
   }
 
   // Replace images
@@ -216,7 +216,7 @@ export async function deleteProduct(id: string): Promise<SimpleResult> {
 
   if (error) {
     console.error("deleteProduct error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה במחיקת המוצר" };
   }
 
   await logAction(supabase, userId, "delete", "products", id);
@@ -288,7 +288,7 @@ export async function toggleProductVisibility(
 
   if (error) {
     console.error("toggleProductVisibility error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "שגיאה בעדכון נראות המוצר" };
   }
 
   await logAction(supabase, userId, "update", "products", id, {

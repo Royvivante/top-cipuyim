@@ -101,6 +101,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "הודעה ריקה" }, { status: 400 });
   }
 
+  // Limit message length to prevent abuse
+  if (message.length > 10000) {
+    return NextResponse.json({ error: "ההודעה ארוכה מדי (מקסימום 10,000 תווים)" }, { status: 400 });
+  }
+
   if (!process.env.ANTHROPIC_API_KEY) {
     return NextResponse.json(
       { error: "מפתח API של Anthropic לא מוגדר" },
