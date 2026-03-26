@@ -1,274 +1,186 @@
-<div align="center">
+# Top Cipuyim
 
-# TOP ציפויים — E-Commerce Platform
+Production e-commerce platform for a vehicle protection business (PPF, ceramic coating, window tinting). Live at [top-tzipuim.vercel.app](https://top-tzipuim.vercel.app).
 
-**Full-stack e-commerce platform for vehicle coatings & protection**
+## Problem
 
-PPF | Window Tinting | Ceramic Coating | 4x4 Accessories
+Vehicle protection services are sold through phone calls and WhatsApp messages. The business has no catalog, no online ordering, no way to track customers, and no analytics. The owner updates pricing by editing a printed sheet. Customers cannot browse options, compare packages, or pay without calling. Every sale depends on the owner being available to answer.
 
-[![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)](https://react.dev/)
-[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3FCF8E?logo=supabase)](https://supabase.com/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript)](https://www.typescriptlang.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.2-06B6D4?logo=tailwindcss)](https://tailwindcss.com/)
-[![Vercel](https://img.shields.io/badge/Deployed_on-Vercel-000?logo=vercel)](https://vercel.com/)
+## Solution
 
-[Live Site](https://top-tzipuim.vercel.app) · [Admin Panel](https://top-tzipuim.vercel.app/admin)
+Top Cipuyim is a full-stack e-commerce system that handles the entire sales pipeline: product catalog with variant pricing, Stripe checkout with stock reservation, a drag-and-drop CMS for the homepage, customer CRM with lifecycle tracking, and an admin dashboard with revenue analytics. The owner manages everything through an admin panel -- no code changes needed for content, pricing, or inventory updates.
 
-</div>
+The system is Hebrew-first with full RTL layout, built for the Israeli market.
 
----
+## Key Features
 
-## Screenshots
+**Product Catalog and Checkout**
+- Product management with categories, variants, pricing tiers, and image galleries
+- Stripe checkout integration with real-time stock reservation to prevent overselling during concurrent purchases
+- Pluggable payment provider pattern: Stripe for production, mock provider for development and testing
+- Cart state management via Zustand with persistence across sessions
+- Order lifecycle tracking from cart through payment to fulfillment
 
-### Storefront
+**Stock Reservation System**
+- When a customer enters checkout, inventory is reserved with a TTL
+- Concurrent purchases against the same stock trigger reservation conflicts rather than overselling
+- Expired reservations are automatically released via a cron cleanup endpoint
+- Reservation logic is isolated in `stock-reservation.ts`, decoupled from the payment provider
 
-<div align="center">
+**CMS Homepage Builder**
+- Drag-and-drop homepage editor using @dnd-kit with 9 section types: hero banner, featured products, testimonials, services grid, gallery, stats counter, CTA blocks, text content, and video embed
+- Each section is independently configurable with live preview
+- Non-technical users reorder and customize the homepage without developer involvement
+- Section state persisted to Supabase with optimistic UI updates
 
-**Homepage Hero**
-![Homepage Hero](public/screenshots/homepage-hero.png)
+**Admin Panel**
+- Customer CRM with lifecycle stages, contact history, and notes
+- Revenue analytics dashboard with date range filtering
+- Order management with status transitions and fulfillment tracking
+- Product inventory management with stock level alerts
+- WhatsApp integration for direct customer communication
 
-**Categories & Services**
-![Homepage Categories](public/screenshots/homepage-categories.png)
+**AI Assistant**
+- Integrated AI chat for customer support and product recommendations
+- API route handler with streaming responses
+- Context-aware responses based on product catalog data
 
-**Product Catalog**
-![Product Catalog](public/screenshots/products-catalog.png)
+## Tech Stack
 
-</div>
-
-### Admin Panel
-
-> The admin panel includes a full analytics dashboard, drag-and-drop homepage builder with AI suggestions, product management wizard, order lifecycle tracking, customer CRM, visual theme editor with WCAG contrast validation, media library, and more.
-
----
+| Layer | Technology |
+|-------|-----------|
+| Framework | Next.js 16, React 19, TypeScript (strict mode) |
+| Database | Supabase (PostgreSQL + Row-Level Security) |
+| Payments | Stripe (pluggable provider pattern with mock fallback) |
+| State | Zustand (4 stores: cart, filters, UI, vehicle) |
+| Styling | Tailwind CSS 4.2, CSS variables, RTL-first |
+| Validation | Zod schemas across client and server |
+| Animation | Framer Motion |
+| Drag & Drop | @dnd-kit/core + @dnd-kit/sortable |
+| Deployment | Vercel (CI/CD on push) |
+| AI | Anthropic API (streaming chat) |
 
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                        Vercel (CDN + Edge)                  │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│   Next.js 16 — App Router                                   │
-│                                                             │
-│   ┌──────────────────────┐  ┌────────────────────────────┐  │
-│   │   (store)/           │  │   admin/(panel)/            │  │
-│   │                      │  │                            │  │
-│   │  • Homepage (SSR)    │  │  • Dashboard + Analytics   │  │
-│   │  • Product Catalog   │  │  • Page Builder (DnD)     │  │
-│   │  • Checkout Flow     │  │  • Product Wizard         │  │
-│   │  • Vehicle Selector  │  │  • Order Management       │  │
-│   │                      │  │  • Theme Editor           │  │
-│   │  Server Components   │  │  • AI Assistant           │  │
-│   │  + Zustand (client)  │  │  • Media Library          │  │
-│   └──────────┬───────────┘  └─────────────┬──────────────┘  │
-│              │                            │                 │
-│   ┌──────────┴────────────────────────────┴──────────────┐  │
-│   │              Server Actions (lib/actions/)           │  │
-│   │   Products · Orders · Homepage · Theme · AI · ...    │  │
-│   └──────────────────────┬───────────────────────────────┘  │
-│                          │                                  │
-├──────────────────────────┼──────────────────────────────────┤
-│                          ▼                                  │
-│   ┌──────────────────────────────────────────────────────┐  │
-│   │                    Supabase                          │  │
-│   │                                                      │  │
-│   │   PostgreSQL    Auth (RLS)    Storage    Realtime    │  │
-│   └──────────────────────────────────────────────────────┘  │
-│                                                             │
-│   ┌───────────────┐  ┌───────────────┐  ┌──────────────┐   │
-│   │    Stripe      │  │  AI Assistant    │  │  WhatsApp    │   │
-│   │   Payments     │  │  Assistant    │  │  Integration │   │
-│   └───────────────┘  └───────────────┘  └──────────────┘   │
-└─────────────────────────────────────────────────────────────┘
+Browser (React 19 SPA via Next.js)
+    |
+    | Server Actions (23 modules) + API Routes
+    |
+    v
+Next.js Server (Vercel Edge + Node.js)
+    |
+    +-- lib/actions/          23 server action modules
+    |   +-- products.ts       Catalog CRUD, variant management
+    |   +-- orders.ts         Order lifecycle, fulfillment
+    |   +-- customers.ts      CRM operations, lifecycle tracking
+    |   +-- homepage.ts       CMS section management
+    |   +-- checkout.ts       Payment initiation, stock reservation
+    |   +-- analytics.ts      Revenue queries, date aggregations
+    |   +-- ...               18 more action modules
+    |
+    +-- lib/payments/         Pluggable payment providers
+    |   +-- stripe.ts         Production Stripe integration
+    |   +-- mock.ts           Development/testing provider
+    |   +-- stock-reservation.ts  Inventory locking with TTL
+    |
+    +-- lib/queries/          15 data query modules
+    |
+    +-- lib/stores/           Zustand state (cart, filters, UI, vehicle)
+    |
+    +-- api/routes/
+    |   +-- ai-assistant/     Streaming AI chat endpoint
+    |   +-- stripe-webhook/   Payment confirmation handler
+    |   +-- mock-payment/     Dev payment simulation
+    |   +-- cron/cleanup/     Expired reservation cleanup
+    |
+    v
+Supabase
+    +-- PostgreSQL with Row-Level Security
+    +-- 12 migrations (001_initial → 012_security_hardening)
+    +-- Storage buckets (product images, CMS assets)
 ```
 
-### Tech Stack
+**Server Actions over API Routes.** Most data mutations use Next.js Server Actions rather than traditional API routes. This eliminates the need for a separate REST layer -- the server action is called directly from the component, validated with Zod on the server side, and returns typed results. API routes are reserved for external integrations (Stripe webhooks, AI streaming, cron jobs).
 
-| Layer | Technology |
-|-------|-----------|
-| **Framework** | Next.js 16 (App Router, Server Components, Server Actions) |
-| **UI** | React 19, Tailwind CSS 4.2, Framer Motion, Lucide Icons |
-| **State** | Zustand (cart, filters, vehicle selector, UI) |
-| **Database** | Supabase PostgreSQL with Row-Level Security |
-| **Auth** | Supabase Auth (email/password, admin roles) |
-| **Storage** | Supabase Storage (product images, media library) |
-| **Payments** | Stripe (with mock provider for development) |
-| **AI** | Anthropic API (content assistant) |
-| **Validation** | Zod schemas on all form inputs and API boundaries |
-| **DnD** | @dnd-kit (sortable sections, reorderable products) |
-| **Deployment** | Vercel (CI/CD from GitHub) |
-| **Language** | TypeScript 5.9 (strict, ~194 files) |
+**Pluggable Payment Providers.** The payment layer is abstracted behind a provider interface. `stripe.ts` handles production payments; `mock.ts` simulates the full payment flow for development without touching Stripe's API. Switching providers is a single environment variable change. The stock reservation system operates independently of the provider, preventing inventory race conditions regardless of which payment backend is active.
 
----
+**Row-Level Security.** Supabase RLS policies enforce data access at the database level. Admin operations require authenticated sessions with admin role claims. Customer data is scoped to the owning user. This means even if a server action has a bug that omits a filter, the database itself prevents cross-user data access.
 
-## Key Features
+**12 Database Migrations.** The schema evolved through 12 sequential migrations covering: initial product/order tables, customer CRM fields, homepage CMS storage, stock reservation mechanics, analytics views, and security hardening (RLS policies, index optimization, constraint tightening).
 
-### 🏗️ Custom CMS & Page Builder
-Drag-and-drop homepage builder with **9 section types** (Hero, Categories, Products, Before/After, Testimonials, FAQ, Vehicle Selector, Why Us, Bottom CTA). Supports section variants, live preview, undo/redo, templates, and a full draft/publish workflow.
+## Challenges and Solutions
 
-### 🤖 AI-Powered Content Assistant
-Integrated AI panel (AI API) that analyzes page content and suggests improvements. Returns structured **action cards** with confidence scoring — changes require explicit admin approval before execution.
+**Stock reservation under concurrent load.** Two customers adding the last item to their carts simultaneously could both reach checkout and both pay, resulting in overselling. The system reserves stock at checkout entry using a database-level lock with a TTL. If the payment completes, the reservation converts to a sale. If the customer abandons checkout or the TTL expires, a cron endpoint releases the reservation back to available inventory. The reservation logic is decoupled from the payment provider so it works identically with Stripe and mock payments.
 
-### 🎨 Visual Theme Editor
-Real-time theme customization with color pickers, typography settings, and layout options. Includes **WCAG contrast validation** to ensure accessibility compliance, plus preset themes.
+**CMS drag-and-drop with 9 section types.** Each homepage section has different configuration fields (a hero needs an image and CTA text; a stats counter needs numbers and labels; a gallery needs an image array). The CMS stores section config as typed JSON in Supabase, with Zod schemas validating each section type on save. The drag-and-drop reordering uses @dnd-kit with optimistic updates -- the UI reorders immediately while the database write happens in the background. If the write fails, the UI rolls back.
 
-### 🚗 Vehicle Compatibility System
-Hierarchical **Make → Model → Year** selector that filters the entire product catalog. Synced across homepage, catalog pages, and individual product pages. Vehicle compatibility matrix managed per product.
+**Hebrew RTL as default, not afterthought.** The entire UI is built RTL-first. Tailwind's RTL utilities handle directional spacing. Layout components use CSS logical properties. The admin panel, checkout flow, and CMS editor all render correctly in RTL without any LTR-to-RTL conversion layer. This avoids the common problem of RTL support being a broken mirror image of an LTR design.
 
-### 📦 Product Management
-Multi-step product wizard with image gallery, pricing (sale price support), stock tracking, SEO fields, vehicle compatibility matrix, and category assignment. Bulk operations and reordering.
+**194 TypeScript files in strict mode.** The entire codebase runs with TypeScript strict mode enabled. Zod schemas provide runtime validation that matches the TypeScript types -- a single schema definition generates both the runtime validator and the compile-time type. This eliminates the common drift between "what the code expects" and "what the database actually sends."
 
-### 📋 Order Lifecycle
-Full order management with **stock reservation system** preventing overselling during concurrent checkouts. Status tracking (pending → confirmed → shipped → delivered), payment capture/cancel, and email notifications.
+## Codebase Stats
 
-### 👥 Customer CRM
-Customer profiles with tagging system, order history, lifetime value (LTV) tracking, and conversion metrics. Returning customer analysis.
+| Metric | Count |
+|--------|-------|
+| TypeScript files | 194 |
+| Server action modules | 23 |
+| Database migrations | 12 |
+| Query modules | 15 |
+| Zustand stores | 4 |
+| CMS section types | 9 |
+| Homepage components | 9 |
 
-### 🎟️ Coupon System
-Percentage and fixed-amount discounts with usage limits, date ranges, minimum order thresholds, and per-customer restrictions.
-
-### 📁 Media Library
-Centralized asset management with drag-and-drop upload, folder organization, and bulk operations. Used across products, homepage sections, and gallery.
-
-### 📊 Analytics Dashboard
-Revenue charts, conversion rates, top-selling products, UTM source tracking, and content statistics. Configurable date ranges (7/30 days).
-
-### 💬 WhatsApp Integration
-Context-aware WhatsApp links for product inquiries, order updates, and customer support. Floating action button with smart pre-filled messages.
-
-### 📱 Mobile-Optimized
-Responsive design with mobile action bar, drawer navigation, touch-friendly interactions, and optimized product cards.
-
----
-
-## Project Structure
-
-```
-top-cipuyim/
-├── app/
-│   ├── (store)/               # Public storefront
-│   │   ├── (catalog)/         #   Product catalog pages
-│   │   ├── checkout/          #   Checkout flow
-│   │   └── order-*/           #   Order result pages
-│   ├── admin/
-│   │   ├── (panel)/           # Protected admin routes
-│   │   │   ├── homepage/      #   Page builder
-│   │   │   ├── products/      #   Product management
-│   │   │   ├── orders/        #   Order management
-│   │   │   ├── customers/     #   Customer CRM
-│   │   │   ├── design/        #   Theme editor
-│   │   │   ├── media/         #   Media library
-│   │   │   ├── gallery/       #   Photo gallery
-│   │   │   ├── navigation/    #   Menu editor
-│   │   │   └── ...
-│   │   └── login/             # Admin login
-│   └── api/
-│       ├── admin/ai/          # AI assistant endpoint
-│       ├── payments/          # Stripe webhook + mock
-│       └── cron/              # Scheduled tasks
-├── components/
-│   ├── sections/              # 9 homepage section components
-│   ├── layout/                # Navbar, Footer, Cart, Search
-│   ├── catalog/               # Filters, Gallery, Sort
-│   ├── admin/                 # Edit-in-place toolbar
-│   └── ui/                    # Shared UI components
-├── lib/
-│   ├── actions/               # 19 server action modules
-│   ├── supabase/queries/      # 10 query modules
-│   ├── ai/                    # AI types, prompts, executor
-│   ├── theme/                 # Dynamic theme system
-│   ├── payments/providers/    # Stripe + Mock providers
-│   ├── email/providers/       # Email service integrations
-│   └── validations/           # Zod schemas
-├── stores/                    # Zustand stores (cart, filters, UI)
-└── types/                     # TypeScript type definitions
-```
-
----
-
-## Architecture Highlights
-
-### Server-First with React Server Components
-Pages are rendered on the server for optimal SEO and performance. Client-side interactivity is layered on top via Zustand stores and client components only where needed.
-
-### Database-Driven CMS
-Homepage content is stored as JSONB in the `homepage_sections` table, allowing dynamic section management without code changes. Each section has `content`, `variant`, `is_published`, `is_visible`, and `sort_order` fields.
-
-### Stock Reservation Pattern
-During checkout, stock is **reserved** (decremented) when payment begins and **released** if payment fails or times out. A cron job cleans up stale reservations. This prevents overselling during concurrent checkouts.
-
-### Pluggable Provider Architecture
-Payment and email systems use a provider pattern — Stripe for production, mock provider for development. New providers can be added without modifying business logic.
-
-### Type-Safe Database Layer
-TypeScript types are generated from the Supabase schema. Zod validation is applied at all form inputs and API boundaries, ensuring end-to-end type safety.
-
-### Full RTL Support
-Complete right-to-left layout with Heebo Hebrew font, `dir="rtl"` at the root, and Hebrew UI throughout. All components are designed RTL-first.
-
----
-
-## Getting Started
+## How to Run
 
 ### Prerequisites
-
 - Node.js 18+
-- Supabase project (PostgreSQL)
-- Stripe account (for payments)
-- Anthropic API key (for AI assistant, optional)
+- Supabase project (or local Supabase CLI)
+- Stripe account (test mode for development)
 
 ### Setup
 
 ```bash
-# Clone the repository
 git clone https://github.com/Royvivante/top-cipuyim.git
 cd top-cipuyim
-
-# Install dependencies
 npm install
-
-# Configure environment variables
-cp .env.local.example .env.local
-# Edit .env.local with your Supabase, Stripe, and Anthropic keys
-
-# Run development server
-npm run dev
+cp .env.local.example .env.local    # Fill in your keys
 ```
 
 ### Environment Variables
 
-| Variable | Description |
-|----------|-------------|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anonymous key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server-side) |
-| `STRIPE_SECRET_KEY` | Stripe secret key |
-| `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
-| `ANTHROPIC_API_KEY` | Anthropic API key (AI assistant) |
+```
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+STRIPE_SECRET_KEY=sk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
+ANTHROPIC_API_KEY=your-key           # For AI assistant feature
+PAYMENT_PROVIDER=stripe              # or "mock" for development
+```
 
----
+### Development
 
-## Database Schema
+```bash
+npm run dev          # Start development server at localhost:3000
+```
 
-The database includes 11 migrations covering:
+### Database Migrations
 
-- **Products & Categories** — Full product catalog with variants, pricing, stock
-- **Orders & Reservations** — Order lifecycle with stock reservation system
-- **Homepage Sections** — CMS content stored as JSONB with versioning
-- **Customers** — Customer profiles with tagging and LTV tracking
-- **Coupons** — Discount system with rules and usage limits
-- **FAQs & Testimonials** — Content management for social proof
-- **Gallery** — Photo gallery with categorization
-- **Vehicles** — Make/Model/Year compatibility matrix
-- **Navigation** — Dynamic menu management
-- **Theme** — Site-wide design configuration
-- **Activity Log** — Admin audit trail
+```bash
+supabase db push     # Apply all 12 migrations to your Supabase project
+```
 
-All tables use **Row-Level Security (RLS)** policies for data protection.
+### Deployment
 
----
+The project deploys automatically to Vercel on push to master. Environment variables are configured in the Vercel dashboard.
 
-## License
+## Future Improvements
 
-Private project — All rights reserved.
+- Multi-language support (English alongside Hebrew)
+- Email notifications on order status changes via Resend
+- Inventory alerts when stock drops below configurable thresholds
+- Customer review and rating system
+- Integration with Israeli shipping providers for delivery tracking
+- A/B testing framework for homepage CMS sections
