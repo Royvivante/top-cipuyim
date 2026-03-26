@@ -77,7 +77,7 @@ PPF | Window Tinting | Ceramic Coating | 4x4 Accessories
 │   └──────────────────────────────────────────────────────┘  │
 │                                                             │
 │   ┌───────────────┐  ┌───────────────┐  ┌──────────────┐   │
-│   │    Stripe      │  │  Claude AI    │  │  WhatsApp    │   │
+│   │    Stripe      │  │  AI Assistant    │  │  WhatsApp    │   │
 │   │   Payments     │  │  Assistant    │  │  Integration │   │
 │   └───────────────┘  └───────────────┘  └──────────────┘   │
 └─────────────────────────────────────────────────────────────┘
@@ -94,7 +94,7 @@ PPF | Window Tinting | Ceramic Coating | 4x4 Accessories
 | **Auth** | Supabase Auth (email/password, admin roles) |
 | **Storage** | Supabase Storage (product images, media library) |
 | **Payments** | Stripe (with mock provider for development) |
-| **AI** | Anthropic Claude API (content assistant) |
+| **AI** | Anthropic API (content assistant) |
 | **Validation** | Zod schemas on all form inputs and API boundaries |
 | **DnD** | @dnd-kit (sortable sections, reorderable products) |
 | **Deployment** | Vercel (CI/CD from GitHub) |
@@ -108,7 +108,7 @@ PPF | Window Tinting | Ceramic Coating | 4x4 Accessories
 Drag-and-drop homepage builder with **9 section types** (Hero, Categories, Products, Before/After, Testimonials, FAQ, Vehicle Selector, Why Us, Bottom CTA). Supports section variants, live preview, undo/redo, templates, and a full draft/publish workflow.
 
 ### 🤖 AI-Powered Content Assistant
-Integrated AI panel (Claude API) that analyzes page content and suggests improvements. Returns structured **action cards** with confidence scoring — changes require explicit admin approval before execution.
+Integrated AI panel (AI API) that analyzes page content and suggests improvements. Returns structured **action cards** with confidence scoring — changes require explicit admin approval before execution.
 
 ### 🎨 Visual Theme Editor
 Real-time theme customization with color pickers, typography settings, and layout options. Includes **WCAG contrast validation** to ensure accessibility compliance, plus preset themes.
@@ -245,7 +245,7 @@ npm run dev
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server-side) |
 | `STRIPE_SECRET_KEY` | Stripe secret key |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
-| `ANTHROPIC_API_KEY` | Anthropic Claude API key (AI assistant) |
+| `ANTHROPIC_API_KEY` | Anthropic API key (AI assistant) |
 
 ---
 
