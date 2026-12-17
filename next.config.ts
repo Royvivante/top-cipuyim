@@ -2,9 +2,13 @@ import type { NextConfig } from "next";
 
 // Extract the hostname from the Supabase URL so Next.js Image can optimise it
 const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim();
-const supabaseHostname = supabaseUrl
-  ? new URL(supabaseUrl).hostname
-  : "dyzaozesqdcrjzxrpxhn.supabase.co";
+const parsedSupabaseUrl = new URL(
+  supabaseUrl || "https://dyzaozesqdcrjzxrpxhn.supabase.co"
+);
+const supabaseHostname = parsedSupabaseUrl.hostname;
+// Allow http + custom port for local Supabase (e.g. http://127.0.0.1:54321)
+const supabaseProtocol = parsedSupabaseUrl.protocol.replace(":", "") as "http" | "https";
+const supabasePort = parsedSupabaseUrl.port;
 
 const nextConfig: NextConfig = {
   images: {
@@ -15,8 +19,9 @@ const nextConfig: NextConfig = {
         hostname: "images.unsplash.com",
       },
       {
-        protocol: "https",
+        protocol: supabaseProtocol,
         hostname: supabaseHostname,
+        ...(supabasePort ? { port: supabasePort } : {}),
       },
     ],
   },
