@@ -9,10 +9,13 @@ const supabaseHostname = parsedSupabaseUrl.hostname;
 // Allow http + custom port for local Supabase (e.g. http://127.0.0.1:54321)
 const supabaseProtocol = parsedSupabaseUrl.protocol.replace(":", "") as "http" | "https";
 const supabasePort = parsedSupabaseUrl.port;
+// Next blocks optimising images from private IPs; allow it only for a local Supabase
+const isLocalSupabase = ["127.0.0.1", "localhost"].includes(supabaseHostname);
 
 const nextConfig: NextConfig = {
   images: {
     minimumCacheTTL: 60,
+    dangerouslyAllowLocalIP: isLocalSupabase,
     remotePatterns: [
       {
         protocol: "https",
